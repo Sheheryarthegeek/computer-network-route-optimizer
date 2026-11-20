@@ -1,0 +1,22 @@
+@"
+# Maven build files
+target/
+
+# Java compiled files
+*.class
+
+# IDE settings
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+"@ | Set-Content -Encoding utf8 .gitignore
