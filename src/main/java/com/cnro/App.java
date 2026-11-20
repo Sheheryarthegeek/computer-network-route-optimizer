@@ -1,6 +1,7 @@
 package com.cnro;
 
 import com.cnro.algorithms.Dijkstra;
+import com.cnro.algorithms.AlternativeRoutes;
 import com.cnro.algorithms.RouteResult;
 import com.cnro.data.SampleNetwork;
 import com.cnro.graph.NetworkGraph;
@@ -54,6 +55,7 @@ public class App extends Application {
 
     private final NetworkGraph graph = SampleNetwork.createNetwork();
     private final Dijkstra dijkstra = new Dijkstra();
+    private final AlternativeRoutes alternativeRoutes = new AlternativeRoutes();
 
     private Canvas topologyCanvas;
     private ScrollPane mainScroll;
@@ -65,6 +67,9 @@ public class App extends Application {
     private Label selectedCostValue;
     private Label selectedHopsValue;
     private Label activeRoutesValue;
+    private VBox alternativeRoutesContainer;
+    private String currentSourceId;
+    private String currentDestinationId;
 
     private int routeCalculations = 0;
     private List<Router> currentPath = Collections.emptyList();
@@ -265,8 +270,9 @@ public class App extends Application {
         workspace.getChildren().addAll(topologyPanel, insightPanel);
 
         VBox planner = buildRoutePlanner();
+        VBox alternatives = buildAlternativeRoutesPanel();
 
-        content.getChildren().addAll(pageIntro, metrics, workspace, planner);
+        content.getChildren().addAll(pageIntro, metrics, workspace, planner, alternatives);
         return content;
     }
 
@@ -452,6 +458,104 @@ public class App extends Application {
         return panel;
     }
 
+    private VBox buildAlternativeRoutesPanel() {
+        VBox panel = new VBox(14);
+        panel.setPadding(new Insets(21));
+        panel.getStyleClass().add("surface-panel");
+
+        Label title = new Label("Alternative route comparison");
+        title.getStyleClass().add("panel-heading");
+        Label subtitle = new Label(
+            "Compare up to three loopless routes ranked by total simulated cost."
+        );
+        subtitle.getStyleClass().add("panel-subtitle");
+
+        alternativeRoutesContainer = new VBox(10);
+        Label empty = new Label("Calculate a route to see the best alternatives.");
+        empty.getStyleClass().add("route-summary");
+        alternativeRoutesContainer.getChildren().add(empty);
+
+        panel.getChildren().addAll(title, subtitle, alternativeRoutesContainer);
+        return panel;
+    }
+
+    private void displayAlternativeRoutes(List<RouteResult> routes) {
+        if (alternativeRoutesContainer == null) return;
+        alternativeRoutesContainer.getChildren().clear();
+
+        if (routes.isEmpty()) {
+            Label empty = new Label("No alternative routes are available for this pair of routers.");
+            empty.getStyleClass().add("route-summary");
+            alternativeRoutesContainer.getChildren().add(empty);
+            return;
+        }
+
+        for (int i = 0; i < routes.size(); i++) {
+            final int routeNumber = i + 1;
+            RouteResult route = routes.get(i);
+            String pathText = String.join("  →  ",
+                route.getPath().stream().map(Router::getId).toList());
+
+            VBox card = new VBox(8);
+            card.setPadding(new Insets(14));
+            card.setStyle(
+                "-fx-background-color: #0B1424;" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: " + (i == 0 ? "#35D7F2" : "#26384F") + ";" +
+                "-fx-border-radius: 12;"
+            );
+
+            HBox top = new HBox(10);
+            top.setAlignment(Pos.CENTER_LEFT);
+            Label rank = new Label(i == 0 ? "BEST ROUTE" : "ALTERNATIVE " + routeNumber);
+            rank.setStyle("-fx-text-fill: " + (i == 0 ? "#35D7F2" : "#8192AA") + "; -fx-font-size: 10px; -fx-font-weight: bold;");
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            Label cost = new Label("COST  " + route.getTotalCost());
+            cost.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 12px; -fx-font-weight: bold;");
+            top.getChildren().addAll(rank, spacer, cost);
+
+            Label path = new Label(pathText);
+            path.setWrapText(true);
+            path.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 14px; -fx-font-weight: bold;");
+
+            Label hops = new Label("HOPS  " + route.getHopCount());
+            hops.setStyle("-fx-text-fill: #8192AA; -fx-font-size: 11px;");
+
+            Button select = new Button("Show this route  ↗");
+            select.getStyleClass().add("calculate-button");
+            select.setOnAction(event -> selectAlternativeRoute(route, routeNumber));
+            card.getChildren().addAll(top, path, hops, select);
+            alternativeRoutesContainer.getChildren().add(card);
+        }
+    }
+
+    private void selectAlternativeRoute(RouteResult route, int routeNumber) {
+        currentPath = route.getPath();
+        selectedRouteValue.setText(currentSourceId + "  →  " + currentDestinationId);
+        selectedCostValue.setText(String.valueOf(route.getTotalCost()));
+        selectedHopsValue.setText(String.valueOf(route.getHopCount()));
+        String pathText = String.join("  →  ",
+            route.getPath().stream().map(Router::getId).toList());
+        routeSummary.setText(
+            "SELECTED ROUTE " + routeNumber + "     " + pathText +
+            "        |        TOTAL COST  " + route.getTotalCost() +
+            "        |        HOPS  " + route.getHopCount()
+        );
+        routeHistory.add(new RouteHistoryEntry(
+            currentSourceId,
+            currentDestinationId,
+            pathText,
+            String.valueOf(route.getTotalCost()),
+            String.valueOf(route.getHopCount()),
+            "Yen's K-Shortest Paths",
+            LocalDateTime.now().format(HISTORY_TIME),
+            List.copyOf(route.getPath()),
+            route.getTotalCost()
+        ));
+        drawNetwork(topologyCanvas, graph, currentPath);
+    }
+
     private ComboBox<String> routerSelector(String initial) {
         ComboBox<String> selector = new ComboBox<>();
         for (Router router : graph.getRouters()) {
@@ -488,8 +592,15 @@ public class App extends Application {
                 selectedRouteValue.setText("No route found");
                 selectedCostValue.setText("—");
                 selectedHopsValue.setText("—");
+                displayAlternativeRoutes(Collections.emptyList());
             } else {
+                currentSourceId = sourceId;
+                currentDestinationId = destinationId;
                 currentPath = result.getPath();
+                List<RouteResult> alternatives = alternativeRoutes.findKShortestPaths(
+                    graph, sourceId, destinationId, 3
+                );
+                displayAlternativeRoutes(alternatives);
                 routeCalculations++;
                 activeRoutesValue.setText(String.valueOf(routeCalculations));
                 routeHistory.add(new RouteHistoryEntry(
