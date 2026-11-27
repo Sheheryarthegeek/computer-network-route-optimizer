@@ -142,6 +142,7 @@ public class App extends Application {
         Button topology = navButton("⌘", "Network topology", false);
         Button route = navButton("⇄", "Route planner", false);
         Button history = navButton("◷", "Route history", false);
+        Button liveNetwork = navButton("◎", "Live Network", false);
 
         overview.setOnAction(event -> mainScroll.setContent(dashboardContent));
         topology.setOnAction(event -> {
@@ -164,6 +165,12 @@ public class App extends Application {
             });
         });
 
+        liveNetwork.setOnAction(event -> {
+    mainScroll.setContent(new LiveNetworkPage());
+    mainScroll.setHvalue(0);
+    mainScroll.setVvalue(0);
+});
+
         Label toolsSection = new Label("SYSTEM");
         toolsSection.getStyleClass().add("sidebar-section-label");
         Button settings = navButton("⚙", "Configuration", false);
@@ -179,10 +186,13 @@ public class App extends Application {
         statusHint.getStyleClass().add("sidebar-status-hint");
         statusCard.getChildren().addAll(statusLine, statusHint);
 
+
+
         sidebar.getChildren().addAll(
-            brandBlock, section, overview, topology, route, history,
-            toolsSection, settings, push, statusCard
-        );
+    brandBlock, section, overview, topology, route,
+    history, liveNetwork,
+    toolsSection, settings, push, statusCard
+);
         return sidebar;
     }
 

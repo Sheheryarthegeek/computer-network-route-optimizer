@@ -185,3 +185,65 @@
 .scroll-bar:vertical { -fx-background-color: #080F1B; -fx-pref-width: 9; }
 .scroll-bar:vertical .thumb { -fx-background-color: #2A3C53; -fx-background-radius: 8; }
 .scroll-bar:vertical .track { -fx-background-color: #080F1B; }
+
+
+
+/* =====================================
+   LIVE NETWORK - HOP DETAILS TABLE
+===================================== */
+
+.route-history-table,
+.table-view {
+    -fx-background-color: #0B1424;
+    -fx-control-inner-background: #0B1424;
+    -fx-control-inner-background-alt: #101D30;
+    -fx-table-cell-border-color: #26384F;
+    -fx-table-header-border-color: #26384F;
+    -fx-border-color: #26384F;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #14243A;
+}
+
+.table-view .column-header,
+.table-view .filler {
+    -fx-background-color: #14243A;
+    -fx-border-color: #26384F;
+    -fx-size: 38px;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #35D7F2;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #DCEAF5;
+    -fx-font-size: 12px;
+    -fx-border-color: transparent transparent #26384F transparent;
+    -fx-padding: 10px;
+}
+
+.table-row-cell {
+    -fx-background-color: #0B1424;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #101D30;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #164052;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #35D7F2;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #8192AA;
+}

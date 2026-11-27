@@ -7,33 +7,52 @@
 
     <groupId>com.cnro</groupId>
     <artifactId>computer-network-route-optimizer</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>2.0.0</version>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <maven.compiler.release>25</maven.compiler.release>
-        <javafx.version>25.0.1</javafx.version>
+        <!-- Java 21 LTS — matches the JBR shipped with Android Studio on this machine.
+             Change to 25 if a JDK 25 is available. -->
+        <maven.compiler.release>21</maven.compiler.release>
+        <!-- JavaFX 21.0.5 (LTS) is stable on JDK 21. -->
+        <javafx.version>21.0.5</javafx.version>
+        <!-- JUnit 5 -->
+        <junit.version>5.11.4</junit.version>
     </properties>
 
     <dependencies>
+
+        <!-- JavaFX Controls (pulls in javafx-graphics and javafx-base) -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
             <version>${javafx.version}</version>
         </dependency>
+
+        <!-- JUnit 5 — test scope only -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+
     </dependencies>
 
     <build>
         <plugins>
+
+            <!-- Java compiler -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.14.1</version>
                 <configuration>
-                    <release>25</release>
+                    <release>21</release>
                 </configuration>
             </plugin>
 
+            <!-- JavaFX launcher: mvn javafx:run -->
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
@@ -42,6 +61,27 @@
                     <mainClass>com.cnro.App</mainClass>
                 </configuration>
             </plugin>
+
+            <!-- Surefire for JUnit 5 test execution: mvn test -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <!-- JUnit 5 provider is auto-detected via junit-jupiter on classpath -->
+                    <includes>
+                        <include>**/*Test.java</include>
+                    </includes>
+                    <!-- Skip tests in src/main (the manual runner classes) -->
+                    <excludes>
+                        <exclude>com/cnro/DijkstraTest.java</exclude>
+                        <exclude>com/cnro/AlternativeRoutesTest.java</exclude>
+                        <exclude>com/cnro/DynamicGraphTest.java</exclude>
+                        <exclude>com/cnro/NetworkMonitorTest.java</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
 
