@@ -1,4 +1,3 @@
-
 package com.cnro.algorithms;
 
 import com.cnro.graph.NetworkGraph;
@@ -7,133 +6,100 @@ import com.cnro.model.Router;
 
 import java.util.*;
 
+/**
+ * Dijkstra's Single-Source Shortest Path Algorithm for weighted graphs.
+ * Employs a Min-PriorityQueue for O((V + E) log V) time complexity.
+ */
 public class Dijkstra {
 
-    public RouteResult findShortestPath(
-            NetworkGraph graph,
-            String sourceId,
-            String destinationId) {
-
-        // Validate the graph.
+    public RouteResult findShortestPath(NetworkGraph graph, String sourceId, String destinationId) {
         if (graph == null) {
-            throw new IllegalArgumentException(
-                    "Network graph cannot be null."
-            );
+            throw new IllegalArgumentException("Network graph cannot be null.");
         }
 
-        // Check whether both routers exist.
+        if (sourceId == null || destinationId == null) {
+            throw new IllegalArgumentException("Source and destination router IDs cannot be null.");
+        }
+
         Router source = graph.getRouter(sourceId);
         Router destination = graph.getRouter(destinationId);
 
         if (source == null || destination == null) {
             throw new IllegalArgumentException(
-                    "Source or destination router does not exist."
+                    "Source or destination router does not exist in graph (source: " + sourceId + ", dest: " + destinationId + ")."
             );
         }
 
-        // Store the shortest known distance to each router.
+        // Trivial case: source is same as destination
+        if (sourceId.equals(destinationId)) {
+            return new RouteResult(List.of(source), 0.0, "Dijkstra", 1, 0.0);
+        }
+
+        // Minimum known distance from source to each router ID
         Map<String, Double> distances = new HashMap<>();
 
-        // Store the previous router for path reconstruction.
+        // Predecessor router mapping for path reconstruction
         Map<String, String> previous = new HashMap<>();
 
-        // Priority Queue processes the lowest-cost router first.
-        PriorityQueue<NodeDistance> priorityQueue =
-                new PriorityQueue<>(
-                        Comparator.comparingDouble(
-                                NodeDistance::getDistance
-                        )
-                );
+        // Min-PriorityQueue ordered by distance from source
+        PriorityQueue<NodeDistance> pq = new PriorityQueue<>(Comparator.comparingDouble(NodeDistance::getDistance));
 
-        // Initialize every router with infinity.
-        for (Router router : graph.getRouters()) {
-            distances.put(
-                    router.getId(),
-                    Double.POSITIVE_INFINITY
-            );
+        // Initialize all distances to positive infinity
+        for (Router r : graph.getRouters()) {
+            distances.put(r.getId(), Double.POSITIVE_INFINITY);
         }
 
-        // Starting router has a distance of zero.
         distances.put(sourceId, 0.0);
+        pq.add(new NodeDistance(sourceId, 0.0));
 
-        priorityQueue.add(new NodeDistance(sourceId, 0.0));
-
-        // Main Dijkstra loop.
-        while (!priorityQueue.isEmpty()) {
-
-            NodeDistance current = priorityQueue.poll();
-
+        while (!pq.isEmpty()) {
+            NodeDistance current = pq.poll();
             String currentId = current.getRouterId();
             double currentDistance = current.getDistance();
 
-            // Ignore outdated queue entries.
+            // Skip stale priority queue entries
             if (currentDistance > distances.get(currentId)) {
                 continue;
             }
 
-            // Destination reached with its shortest known distance.
+            // Early exit if destination is reached
             if (currentId.equals(destinationId)) {
                 break;
             }
 
-            // Examine all neighboring routers.
-            for (Connection connection :
-                    graph.getConnectionsFrom(currentId)) {
-
-                String neighborId =
-                        connection.getDestination().getId();
-
+            // Relax all outgoing edges
+            for (Connection connection : graph.getConnectionsFrom(currentId)) {
+                String neighborId = connection.getDestination().getId();
                 double weight = connection.getWeight();
+                double newDist = currentDistance + weight;
 
-                // Calculate the new possible distance.
-                double newDistance = currentDistance + weight;
-
-                // Update if a cheaper route is found.
-                if (newDistance < distances.get(neighborId)) {
-
-                    distances.put(neighborId, newDistance);
-
+                if (newDist < distances.get(neighborId)) {
+                    distances.put(neighborId, newDist);
                     previous.put(neighborId, currentId);
-
-                    priorityQueue.add(
-                            new NodeDistance(neighborId, newDistance)
-                    );
+                    pq.add(new NodeDistance(neighborId, newDist));
                 }
             }
         }
 
-        // If destination is unreachable, return an empty result.
-        if (Double.isInfinite(distances.get(destinationId))) {
-            return new RouteResult(
-                    Collections.emptyList(),
-                    Double.POSITIVE_INFINITY
-            );
+        // Destination unreachable
+        double finalCost = distances.get(destinationId);
+        if (Double.isInfinite(finalCost)) {
+            return RouteResult.notFound("Dijkstra");
         }
 
-        // Reconstruct the shortest path.
+        // Reconstruct path backward from destination to source
         List<Router> path = new ArrayList<>();
-
-        String currentId = destinationId;
-
-        while (currentId != null) {
-
-            path.add(graph.getRouter(currentId));
-
-            currentId = previous.get(currentId);
+        String curr = destinationId;
+        while (curr != null) {
+            path.add(graph.getRouter(curr));
+            curr = previous.get(curr);
         }
-
-        // Reverse because reconstruction starts at destination.
         Collections.reverse(path);
 
-        return new RouteResult(
-                path,
-                distances.get(destinationId)
-        );
+        return new RouteResult(path, finalCost, "Dijkstra", 1, 0.0);
     }
 
-    // Stores a router and its current distance for the Priority Queue.
     private static class NodeDistance {
-
         private final String routerId;
         private final double distance;
 

@@ -1,4 +1,3 @@
-
 package com.cnro.graph;
 
 import com.cnro.model.Router;
@@ -8,74 +7,82 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Builds a dynamic NetworkGraph from observed traceroute hop measurements.
+ * <p>
+ * Scientific Note: Traceroute RTT reflects cumulative round-trip time from the probing host
+ * to the intermediate router. Edge weights in this generated graph represent "estimated link cost"
+ * derived from incremental RTT changes, rather than direct physical link latency.
+ */
 public class DynamicGraphBuilder {
 
+    /**
+     * Builds a NetworkGraph connecting consecutive responding hops.
+     *
+     * @param hops Discovered hop measurements from a traceroute probe.
+     * @return Generated NetworkGraph topology.
+     */
     public NetworkGraph build(List<NetworkMeasurement.Hop> hops) {
-
         NetworkGraph graph = new NetworkGraph();
-
-        Map<Integer, String> routerIds = new HashMap<>();
-
-        // Create a node for every responding hop.
-        for (NetworkMeasurement.Hop hop : hops) {
-
-            if (!hop.hasResponded()
-                    || hop.getIpAddress() == null
-                    || hop.getIpAddress().equals("No response")) {
-                continue;
-            }
-
-            String routerId =
-                    "IP_" + hop.getIpAddress().replace('.', '_');
-
-            if (graph.getRouter(routerId) == null) {
-
-                graph.addRouter(
-                        new Router(routerId, hop.getIpAddress())
-                );
-            }
-
-            routerIds.put(hop.getHopNumber(), routerId);
+        if (hops == null || hops.isEmpty()) {
+            return graph;
         }
 
-        // Connect consecutive responding hops.
-        for (int i = 1; i < hops.size(); i++) {
+        // Map hop number -> router ID
+        Map<Integer, String> hopRouterIds = new HashMap<>();
 
-            NetworkMeasurement.Hop previous = hops.get(i - 1);
-        NetworkMeasurement.Hop current = hops.get(i);
-
-            if (!previous.hasResponded()
-                    || !current.hasResponded()) {
+        // 1. Add vertex for each responding hop
+        for (NetworkMeasurement.Hop hop : hops) {
+            if (!hop.hasResponded() || hop.getIpAddress() == null || hop.getIpAddress().equals("No response")) {
                 continue;
             }
 
-            String sourceId =
-                    routerIds.get(previous.getHopNumber());
+            String routerId = "H" + hop.getHopNumber() + "_" + hop.getIpAddress().replace('.', '_');
+            String routerName = "Hop " + hop.getHopNumber() + " (" + hop.getIpAddress() + ")";
 
-            String destinationId =
-                    routerIds.get(current.getHopNumber());
+            if (graph.getRouter(routerId) == null) {
+                graph.addRouter(new Router(routerId, routerName, hop.getIpAddress()));
+            }
 
-            if (sourceId == null || destinationId == null
-                    || sourceId.equals(destinationId)) {
+            hopRouterIds.put(hop.getHopNumber(), routerId);
+        }
+
+        // 2. Connect strictly consecutive responding hops (hop N and hop N+1)
+        // If an intermediate hop timed out, we NEVER invent an edge across the gap.
+        for (int i = 0; i < hops.size() - 1; i++) {
+            NetworkMeasurement.Hop currentHop = hops.get(i);
+            NetworkMeasurement.Hop nextHop = hops.get(i + 1);
+
+            // Both must have responded and must be strictly consecutive in hop sequence
+            if (!currentHop.hasResponded() || !nextHop.hasResponded()) {
                 continue;
             }
 
-            double previousRtt = previous.getLatencyMs();
-            double currentRtt = current.getLatencyMs();
+            if (nextHop.getHopNumber() != currentHop.getHopNumber() + 1) {
+                continue; // Gap detected; skip cross-gap link
+            }
 
-            if (previousRtt < 0 || currentRtt < 0) {
+            String sourceId = hopRouterIds.get(currentHop.getHopNumber());
+            String destId = hopRouterIds.get(nextHop.getHopNumber());
+
+            if (sourceId == null || destId == null || sourceId.equals(destId)) {
                 continue;
             }
 
-            // Non-negative estimated cost.
-            double estimatedCost =
-                    Math.max(0.1, Math.abs(currentRtt - previousRtt));
+            double prevRtt = currentHop.getLatencyMs();
+            double currRtt = nextHop.getLatencyMs();
 
-            graph.addConnection(
-                    sourceId,
-                    destinationId,
-                    estimatedCost
-            );
+            if (prevRtt < 0 || currRtt < 0) {
+                continue;
+            }
+
+            // Estimated link cost: RTT delta or minimum floor cost of 0.5 ms
+            double delta = currRtt - prevRtt;
+            double estimatedCost = delta > 0 ? Math.max(0.5, delta) : 1.0;
+
+            if (!graph.hasConnection(sourceId, destId)) {
+                graph.addConnection(sourceId, destId, Math.round(estimatedCost * 100.0) / 100.0);
+            }
         }
 
         return graph;

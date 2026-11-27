@@ -1,49 +1,84 @@
-
 package com.cnro.algorithms;
 
 import com.cnro.model.Router;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.stream.Collectors;
 
+/**
+ * Encapsulates the outcome of a shortest-path or alternative route calculation.
+ */
 public class RouteResult {
 
     private final List<Router> path;
     private final double totalCost;
+    private final String algorithm;
+    private final int rank;
+    private final double costDeltaPercent;
 
     public RouteResult(List<Router> path, double totalCost) {
-        this.path = List.copyOf(path);
-        this.totalCost = totalCost;
+        this(path, totalCost, "Dijkstra", 1, 0.0);
     }
 
-    // Returns the routers in the calculated route.
+    public RouteResult(List<Router> path, double totalCost, String algorithm, int rank, double costDeltaPercent) {
+        this.path = path != null ? List.copyOf(path) : Collections.emptyList();
+        this.totalCost = totalCost;
+        this.algorithm = algorithm != null ? algorithm : "Dijkstra";
+        this.rank = rank;
+        this.costDeltaPercent = costDeltaPercent;
+    }
+
     public List<Router> getPath() {
         return path;
     }
 
-    // Returns the total cost of the route.
     public double getTotalCost() {
         return totalCost;
     }
 
-    // Returns the number of connections in the route.
     public int getHopCount() {
         return Math.max(0, path.size() - 1);
     }
 
-    // Checks whether a route was found.
     public boolean isRouteFound() {
-        return !path.isEmpty();
+        return !path.isEmpty() && !Double.isInfinite(totalCost);
+    }
+
+    public String getAlgorithm() {
+        return algorithm;
+    }
+
+    public int getRank() {
+        return rank;
+    }
+
+    public double getCostDeltaPercent() {
+        return costDeltaPercent;
+    }
+
+    /**
+     * Formats path as human-readable string: "R1 -> R2 -> R3".
+     */
+    public String getPathString() {
+        if (!isRouteFound()) {
+            return "No route found";
+        }
+        return path.stream().map(Router::getId).collect(Collectors.joining(" -> "));
+    }
+
+    public static RouteResult notFound(String algorithm) {
+        return new RouteResult(Collections.emptyList(), Double.POSITIVE_INFINITY, algorithm, 0, 0.0);
     }
 
     @Override
     public String toString() {
-
         if (!isRouteFound()) {
-            return "No route found.";
+            return "No route found (" + algorithm + ")";
         }
-
-        return "Route: " + path
-                + " | Total Cost: " + totalCost
-                + " | Hops: " + getHopCount();
+        return "Route #" + rank + ": " + getPathString()
+                + " | Cost: " + String.format("%.2f", totalCost)
+                + " | Hops: " + getHopCount()
+                + " | Algorithm: " + algorithm;
     }
 }
