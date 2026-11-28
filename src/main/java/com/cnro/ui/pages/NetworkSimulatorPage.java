@@ -1,6 +1,7 @@
 package com.cnro.ui.pages;
 
 import com.cnro.algorithms.Dijkstra;
+import com.cnro.algorithms.GraphTraversal;
 import com.cnro.algorithms.RouteResult;
 import com.cnro.graph.NetworkGraph;
 import com.cnro.model.Connection;
@@ -45,6 +46,10 @@ public class NetworkSimulatorPage extends VBox {
     private final ComboBox<String> linkSourceCombo = new ComboBox<>();
     private final ComboBox<String> linkDestCombo = new ComboBox<>();
     private final TextField linkWeightField = new TextField();
+
+    private final ComboBox<String> removeRouterCombo = new ComboBox<>();
+    private final ComboBox<String> traversalStartCombo = new ComboBox<>();
+    private final Label traversalResultLabel = new Label("Run BFS or DFS to explore connectivity from a start router.");
 
     private final Label resultSummaryLabel = new Label("Ready to simulate routes.");
     private final Label feedbackLabel = new Label();
@@ -165,7 +170,17 @@ public class NetworkSimulatorPage extends VBox {
         addRouterBtn.setMaxWidth(Double.MAX_VALUE);
         addRouterBtn.setOnAction(e -> addRouter());
 
-        routerCard.getChildren().addAll(rTitle, routerIdField, routerNameField, addRouterBtn);
+        removeRouterCombo.getStyleClass().add("router-selector");
+        removeRouterCombo.setPromptText("Router to remove");
+        removeRouterCombo.setMaxWidth(Double.MAX_VALUE);
+
+        Button removeRouterBtn = new Button("Remove Router  🗑");
+        removeRouterBtn.getStyleClass().add("calculate-button");
+        removeRouterBtn.setMaxWidth(Double.MAX_VALUE);
+        removeRouterBtn.setOnAction(e -> removeRouter());
+
+        routerCard.getChildren().addAll(rTitle, routerIdField, routerNameField, addRouterBtn,
+                removeRouterCombo, removeRouterBtn);
 
         // Card 2: Add/Update Connection
         VBox linkCard = new VBox(10);
@@ -191,7 +206,12 @@ public class NetworkSimulatorPage extends VBox {
         addLinkBtn.setMaxWidth(Double.MAX_VALUE);
         addLinkBtn.setOnAction(e -> addLink());
 
-        linkCard.getChildren().addAll(lTitle, linkSourceCombo, linkDestCombo, linkWeightField, addLinkBtn);
+        Button removeLinkBtn = new Button("Remove Link  ✂");
+        removeLinkBtn.getStyleClass().add("calculate-button");
+        removeLinkBtn.setMaxWidth(Double.MAX_VALUE);
+        removeLinkBtn.setOnAction(e -> removeLink());
+
+        linkCard.getChildren().addAll(lTitle, linkSourceCombo, linkDestCombo, linkWeightField, addLinkBtn, removeLinkBtn);
 
         // Card 3: Direct Pathfinding
         VBox solveCard = new VBox(10);
@@ -219,7 +239,40 @@ public class NetworkSimulatorPage extends VBox {
 
         solveCard.getChildren().addAll(sTitle, sourceCombo, destCombo, solveBtn, resultSummaryLabel);
 
-        controls.getChildren().addAll(routerCard, linkCard, solveCard);
+        // Card 4: Graph Traversals (BFS / DFS) — proposal requirement:
+        // explore network connectivity and show the exact visit order.
+        VBox traversalCard = new VBox(10);
+        traversalCard.getStyleClass().add("surface-panel");
+        traversalCard.setPadding(new Insets(14));
+
+        Label tTitle = new Label("Graph Traversals (BFS / DFS)");
+        tTitle.getStyleClass().add("panel-heading");
+
+        traversalStartCombo.getStyleClass().add("router-selector");
+        traversalStartCombo.setPromptText("Start Router");
+        traversalStartCombo.setMaxWidth(Double.MAX_VALUE);
+
+        Button bfsBtn = new Button("Run BFS  🌊");
+        bfsBtn.getStyleClass().add("calculate-button");
+        bfsBtn.setMaxWidth(Double.MAX_VALUE);
+        bfsBtn.setOnAction(e -> runTraversal(true));
+
+        Button dfsBtn = new Button("Run DFS  🌲");
+        dfsBtn.getStyleClass().add("calculate-button");
+        dfsBtn.setMaxWidth(Double.MAX_VALUE);
+        dfsBtn.setOnAction(e -> runTraversal(false));
+
+        HBox traversalButtons = new HBox(8, bfsBtn, dfsBtn);
+        HBox.setHgrow(bfsBtn, Priority.ALWAYS);
+        HBox.setHgrow(dfsBtn, Priority.ALWAYS);
+
+        traversalResultLabel.setWrapText(true);
+        traversalResultLabel.getStyleClass().add("route-card-meta");
+        traversalResultLabel.setStyle("-fx-font-size: 11.5px;");
+
+        traversalCard.getChildren().addAll(tTitle, traversalStartCombo, traversalButtons, traversalResultLabel);
+
+        controls.getChildren().addAll(routerCard, linkCard, solveCard, traversalCard);
         return controls;
     }
 
@@ -334,6 +387,63 @@ public class NetworkSimulatorPage extends VBox {
         }
     }
 
+    private void removeRouter() {
+        String id = removeRouterCombo.getValue();
+        if (id == null) {
+            setFeedback("Select a router to remove.");
+            return;
+        }
+        simulatedGraph.removeRouter(id);
+        removeRouterCombo.setValue(null);
+        refreshGraphView();
+        setFeedback("Removed router " + id + " and all its links. Re-run Dijkstra or a traversal to see the effect.");
+    }
+
+    private void removeLink() {
+        String srcId = linkSourceCombo.getValue();
+        String dstId = linkDestCombo.getValue();
+        if (srcId == null || dstId == null || srcId.equals(dstId)) {
+            setFeedback("Please choose two different routers to disconnect.");
+            return;
+        }
+        if (!simulatedGraph.hasConnection(srcId, dstId)) {
+            setFeedback("No link exists between " + srcId + " and " + dstId + ".");
+            return;
+        }
+        simulatedGraph.removeConnection(srcId, dstId);
+        refreshGraphView();
+        setFeedback("Removed link " + srcId + " ⇄ " + dstId + ".");
+    }
+
+    private void runTraversal(boolean breadthFirst) {
+        String startId = traversalStartCombo.getValue();
+        if (startId == null) {
+            setFeedback("Select a start router for the traversal.");
+            return;
+        }
+
+        GraphTraversal.TraversalResult result = breadthFirst
+                ? GraphTraversal.bfs(simulatedGraph, startId)
+                : GraphTraversal.dfs(simulatedGraph, startId);
+
+        canvas.setHighlightedRoute(null);
+        canvas.setTraversalHighlight(result.getVisitOrder(), result.getTreeEdges());
+
+        StringBuilder text = new StringBuilder();
+        text.append(result.getAlgorithm()).append(" from ").append(startId).append(": ")
+                .append(result.getVisitOrderString())
+                .append("\nVisited ").append(result.getVisitedCount())
+                .append(" of ").append(result.getTotalRouterCount()).append(" routers.");
+        if (result.isGraphConnected()) {
+            text.append(" The whole network is reachable from ").append(startId).append(".");
+        } else {
+            text.append(" Unreached (disconnected): ")
+                    .append(String.join(", ", result.getUnreachedIds())).append(".");
+        }
+        traversalResultLabel.setText(text.toString());
+        setFeedback(result.getAlgorithm() + " traversal complete — numbered badges on the canvas show the visit order.");
+    }
+
     private void solvePath() {
         String srcId = sourceCombo.getValue();
         String dstId = destCombo.getValue();
@@ -346,6 +456,7 @@ public class NetworkSimulatorPage extends VBox {
         Dijkstra dijkstra = new Dijkstra();
         RouteResult result = dijkstra.findShortestPath(simulatedGraph, srcId, dstId);
 
+        canvas.clearTraversalHighlight();
         canvas.setHighlightedRoute(result);
 
         if (result.isRouteFound()) {
@@ -399,12 +510,15 @@ public class NetworkSimulatorPage extends VBox {
         linkDestCombo.getItems().setAll(routerIds);
         sourceCombo.getItems().setAll(routerIds);
         destCombo.getItems().setAll(routerIds);
+        removeRouterCombo.getItems().setAll(routerIds);
+        traversalStartCombo.getItems().setAll(routerIds);
 
         if (!routerIds.isEmpty()) {
             if (linkSourceCombo.getValue() == null) linkSourceCombo.setValue(routerIds.get(0));
             if (linkDestCombo.getValue() == null && routerIds.size() > 1) linkDestCombo.setValue(routerIds.get(1));
             if (sourceCombo.getValue() == null) sourceCombo.setValue(routerIds.get(0));
             if (destCombo.getValue() == null && routerIds.size() > 1) destCombo.setValue(routerIds.get(routerIds.size() - 1));
+            if (traversalStartCombo.getValue() == null) traversalStartCombo.setValue(routerIds.get(0));
         }
     }
 

@@ -37,29 +37,34 @@ Designed with a modern **Linear / Vercel-inspired desktop aesthetic**, CNRO feat
 - **Autonomous System (ASN) & ISP Lookup:** Identifies carrier organizations and Autonomous System Numbers for major public networks (Cloudflare, Google, Lumen, Quad9, GitHub, Vercel) while strictly suppressing external lookups for private/internal IPs.
 - **Friendly Display Labels:** Intelligently labels nodes with descriptive names and hostnames, reserving technical IDs for secondary tooltips and internal graph calculations.
 
-### 3. Dijkstra's Shortest Path Algorithm
+### 3. BFS & DFS Graph Traversals (Connectivity Exploration)
+- Breadth-First Search (FIFO queue, level-by-level) and Depth-First Search (recursive, branch-first) over the adjacency-list graph, as required by the project proposal — both $O(V + E)$ time, $O(V)$ space.
+- Run them in the **Network Simulator**: the exact visit order is printed, the traversal tree is highlighted on the canvas, and every visited router carries a numbered badge showing its visit step.
+- Disconnected networks are reported honestly: routers a traversal cannot reach are listed by name ("Visited X of Y routers").
+
+### 4. Dijkstra's Shortest Path Algorithm
 - Solves the Single-Source Shortest Path (SSSP) problem with mathematical optimality.
 - Utilizes Java's binary `PriorityQueue` (Min-Heap) for $O((V + E) \log V)$ computational complexity.
 - Visual step-by-step breakdown card displaying individual hop traversals, edge costs, and total path latency.
 
-### 4. Alternative Route Calculation (Yen's Algorithm)
+### 5. Alternative Route Calculation (Yen's Algorithm)
 - Implements Yen's K-Shortest Loopless Paths algorithm to find up to $K$ ranked alternative backup routes.
 - Evaluates spur nodes, root path prefixes, and temporary edge/node banning to mathematically guarantee zero cycles.
 - Ranks routes with relative percentage cost deltas ($+\Delta\%$) compared to the optimal path.
 
-### 5. Interactive Network Topology Visualizer
+### 6. Interactive Network Topology Visualizer
 - Hardware-accelerated JavaFX `Canvas` with affine transformations for smooth panning and mouse-wheel zooming.
 - Theme-adaptive color rendering for both Dark and Light themes.
 - Active path highlighting with glowing emerald/cyan links and pulsing router node rings.
 - Click-to-inspect nodes and connections with deep IP intelligence, degree count, and neighbor tables.
 
-### 6. Modern Linear / Vercel Rebranding & Dual Themes
+### 7. Modern Linear / Vercel Rebranding & Dual Themes
 - **Dark Theme:** High-contrast, minimal obsidian palette (`#0B0F17`, `#0F172A`, `#111827`) with emerald (`#10B981`) and cyan (`#06B6D4`) accents.
 - **Light Theme:** Ultra-clean paper palette (`#F8FAFC`, `#FFFFFF`, `#0F172A`) with cobalt (`#0284C7`) and emerald accents.
 - Seamless theme switching via topbar button or configuration settings with persistent user preference.
 - 3-tier sidebar organization: **WORKSPACE**, **INSIGHTS**, and **SYSTEM**.
 
-### 7. Persistent Route History & CSV Exports
+### 8. Persistent Route History & CSV Exports
 - File-based persistence under `~/.cnro/route_history.csv` saving calculations across sessions.
 - Search and filter records dynamically by source, destination, algorithm, or date.
 - Export calculation histories and raw traceroute hop tables to RFC 4180-compliant CSV files.
@@ -73,7 +78,7 @@ CNRO is engineered with a decoupled multi-layer architecture:
 ```mermaid
 flowchart LR
     UI["Presentation (JavaFX Pages)"] <--> SERVICES["Domain Services"]
-    SERVICES <--> ALGORITHMS["Dijkstra & Yen's Engine"]
+    SERVICES <--> ALGORITHMS["Dijkstra, Yen & BFS/DFS Engine"]
     SERVICES <--> GRAPH["NetworkGraph (Adjacency List)"]
     SERVICES <--> STORAGE["LocalStorage (CSV)"]
     SERVICES <--> NETWORKING["TracerouteMonitor & IpIntelligence"]
@@ -117,7 +122,7 @@ mvn clean javafx:run
 ```bash
 mvn test
 ```
-The project includes 75 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, Yen's loopless paths (including linear traceroute-shaped topologies), IP classification, traceroute timeout/downstream-hop preservation, cross-platform ping output parsing, configuration persistence, route-history restore, and CSV/report exports.
+The project includes 86 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, Yen's loopless paths (including linear traceroute-shaped topologies), BFS/DFS graph traversals, IP classification, traceroute timeout/downstream-hop preservation, cross-platform ping output parsing, configuration persistence, route-history restore, and CSV/report exports.
 
 ---
 
@@ -131,7 +136,7 @@ computer-network-route-optimizer/
 │   ├── main/
 │   │   ├── java/com/cnro/
 │   │   │   ├── App.java                       # Main application shell & navigation
-│   │   │   ├── algorithms/                    # Dijkstra & Yen's algorithms
+│   │   │   ├── algorithms/                    # Dijkstra, Yen's & BFS/DFS traversals
 │   │   │   ├── config/                        # Application configuration & persistence
 │   │   │   ├── data/                          # Predefined sample networks
 │   │   │   ├── graph/                         # Adjacency list & dynamic builders
@@ -141,7 +146,7 @@ computer-network-route-optimizer/
 │   │   │   ├── storage/                       # Local CSV persistence
 │   │   │   └── ui/                            # ThemeManager, TopologyCanvas, and 10 feature pages
 │   │   └── resources/css/                     # dashboard.css, theme-dark.css, theme-light.css
-│   └── test/java/com/cnro/                    # 75 JUnit 5 unit and integration tests
+│   └── test/java/com/cnro/                    # 86 JUnit 5 unit and integration tests
 └── docs/                                      # Technical documentation & viva guide
 ```
 

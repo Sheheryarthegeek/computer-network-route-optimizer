@@ -25,6 +25,8 @@ mvnw.cmd test
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.algorithms.DijkstraTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.algorithms.GraphTraversalTest
+[INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.algorithms.YenLinearTopologyTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.config.AppConfigTest
@@ -52,7 +54,7 @@ mvnw.cmd test
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 86, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
@@ -134,7 +136,14 @@ mvnw.cmd test
 - Full save/reload round-trip of every setting through `LocalStorage`.
 - Numeric settings are clamped (`maxHops` $1..30$, `timeoutMs` $200..5000$, `pingCount` $1..10$); a fresh directory yields the documented defaults; null storage is tolerated.
 
-### 2.12 Exports (`ExportServiceTest.java` - 6 Tests)
+### 2.12 Graph Traversals (`GraphTraversalTest.java` - 11 Tests)
+- Exact BFS visit order on the sample network from R1 (`R1, R2, R4, R5, R3`) and from R3; exact DFS order from R1 (`R1, R2, R3, R5, R4`), with parent-map assertions for both trees.
+- BFS level property: hop-depth along the parent chain is non-decreasing in visit order.
+- Every traversal-tree edge is verified to be a real connection in the graph; a traversal tree over $n$ visited nodes has exactly $n-1$ edges.
+- Disconnected graph (two components + one isolated router): only the source component is visited and the rest are reported unreached, for both BFS and DFS.
+- Linear chain, single-router graph, invalid/null source rejection, and proof that traversals ignore weights (adjacency order decides).
+
+### 2.13 Exports (`ExportServiceTest.java` - 6 Tests)
 - Routes CSV header and quoted rows; hops CSV exports timed-out hops as `TIMED_OUT` instead of dropping them.
 - Audit report contains graph metrics and the route summary, and states plainly when no live measurement exists.
 - Embedded quotes in CSV fields are escaped by doubling; a null target file is rejected.

@@ -130,3 +130,18 @@
 
 ### Q22: Can CNRO change how your ISP routes your traffic?
 > **Answer:** No — and the application never claims otherwise. CNRO is an *analysis and education* tool: it observes paths with the same traceroute mechanism built into the operating system, models them as graphs, and computes what the optimal path *would be* on the observed or simulated topology. Real forwarding decisions are made by ISP routers running OSPF/BGP, which no desktop application can override. The audit report and About page state this explicitly.
+
+---
+
+### Q23: BFS vs DFS — what differs, and what does each tell you about a network?
+> **Answer:** Both explore connectivity in $O(V + E)$ time and $O(V)$ space, ignoring weights. **BFS** uses a FIFO queue and visits routers level by level, in non-decreasing hop distance from the source — so the first time BFS reaches a router, it has found the fewest-hops path to it. **DFS** uses recursion (an implicit stack) and follows one branch to its end before backtracking, producing a deep, tree-like exploration order. On CNRO's sample network from R1, BFS gives `R1 -> R2 -> R4 -> R5 -> R3` while DFS gives `R1 -> R2 -> R3 -> R5 -> R4` — same graph, same start, different orders, which is exactly the contrast the Simulator demonstrates with numbered badges on the canvas.
+
+---
+
+### Q24: Why do BFS and DFS ignore link weights when Dijkstra exists?
+> **Answer:** They answer a different question. Traversals ask *"what is reachable, and in what order?"* — connectivity, not cost. Weight-based optimisation is Dijkstra's job (and Yen's for alternatives). Mixing weights into BFS/DFS would destroy their defining properties: BFS's level order is only guaranteed because every edge counts as one hop. CNRO keeps the three algorithm families separate and labels them as such; `GraphTraversalTest` even verifies that a 999-cost link is visited before a 0.5-cost link when adjacency order says so.
+
+---
+
+### Q25: How does CNRO demonstrate a disconnected network?
+> **Answer:** Three ways, all in Simulation Mode. (1) Add a router and never connect it, or use **Remove Router / Remove Link** in the Simulator to cut an existing network apart. (2) Run BFS or DFS: the result lists the **unreached** routers by name and reports "Visited X of Y routers", because a traversal only covers the source's connected component. (3) Run Dijkstra to a router in another component: it returns `RouteResult.notFound` and the page displays "No path found" instead of crashing or inventing a route.

@@ -53,6 +53,12 @@ public class TopologyCanvas extends Canvas {
     private NetworkGraph graph;
     private RouteResult highlightedRoute;
 
+    // BFS/DFS traversal highlight: router ID -> 1-based visit step, plus the
+    // traversal-tree edges (normalized "A::B" keys, same scheme as routes).
+    private final Map<String, Integer> traversalSteps = new LinkedHashMap<>();
+    private final Set<String> traversalEdgeKeys = new HashSet<>();
+    private static final Color TRAVERSAL_COLOR = Color.web("#38BDF8");
+
     private Router selectedRouter;
     private Connection selectedConnection;
 
@@ -137,6 +143,8 @@ public class TopologyCanvas extends Canvas {
         this.graph = graph;
         this.selectedRouter = null;
         this.selectedConnection = null;
+        this.traversalSteps.clear();
+        this.traversalEdgeKeys.clear();
         recalculateLayout();
         redraw();
     }
@@ -144,6 +152,41 @@ public class TopologyCanvas extends Canvas {
     public void setHighlightedRoute(RouteResult route) {
         this.highlightedRoute = route;
         redraw();
+    }
+
+    /**
+     * Highlights a BFS/DFS traversal: visited routers get a numbered badge
+     * showing their visit step, and the traversal-tree edges are drawn in
+     * sky blue. Pass the visit order and tree edges from
+     * {@code GraphTraversal.TraversalResult}.
+     */
+    public void setTraversalHighlight(List<String> visitOrder, List<String[]> treeEdges) {
+        traversalSteps.clear();
+        traversalEdgeKeys.clear();
+        if (visitOrder != null) {
+            for (int i = 0; i < visitOrder.size(); i++) {
+                traversalSteps.put(visitOrder.get(i), i + 1);
+            }
+        }
+        if (treeEdges != null) {
+            for (String[] edge : treeEdges) {
+                if (edge != null && edge.length == 2) {
+                    traversalEdgeKeys.add(edgeKey(edge[0], edge[1]));
+                }
+            }
+        }
+        redraw();
+    }
+
+    /** Removes any BFS/DFS traversal highlight. */
+    public void clearTraversalHighlight() {
+        traversalSteps.clear();
+        traversalEdgeKeys.clear();
+        redraw();
+    }
+
+    private static String edgeKey(String a, String b) {
+        return a.compareTo(b) <= 0 ? a + "::" + b : b + "::" + a;
     }
 
     public void setOnNodeSelected(Consumer<Router> callback) {
@@ -290,11 +333,16 @@ public class TopologyCanvas extends Canvas {
             String edgeKey = a.compareTo(b) <= 0 ? a + "::" + b : b + "::" + a;
             boolean isActive = activeEdges.contains(edgeKey);
             boolean isSelected = selectedConnection != null && c.equals(selectedConnection);
+            boolean isTraversalEdge = !isActive && !isSelected && traversalEdgeKeys.contains(edgeKey);
 
             if (isActive) {
                 gc.setStroke(activeAccent);
                 gc.setLineWidth(4.5);
                 gc.setEffect(new Glow(0.6));
+            } else if (isTraversalEdge) {
+                gc.setStroke(TRAVERSAL_COLOR);
+                gc.setLineWidth(3.5);
+                gc.setEffect(new Glow(0.5));
             } else if (isSelected) {
                 gc.setStroke(SELECTED_COLOR);
                 gc.setLineWidth(3.5);
@@ -332,11 +380,16 @@ public class TopologyCanvas extends Canvas {
 
             boolean isActive = activeRouters.contains(r.getId());
             boolean isSelected = selectedRouter != null && r.equals(selectedRouter);
+            Integer traversalStep = traversalSteps.get(r.getId());
+            boolean inTraversal = traversalStep != null && !isActive;
             double radius = isActive ? 24 : (isSelected ? 25 : 21);
 
             // Outer pulse glow
             if (isActive) {
                 gc.setFill(Color.web("#10B981", 0.20));
+                gc.fillOval(p[0] - 33, p[1] - 33, 66, 66);
+            } else if (inTraversal) {
+                gc.setFill(Color.web("#38BDF8", 0.18));
                 gc.fillOval(p[0] - 33, p[1] - 33, 66, 66);
             } else if (isSelected) {
                 gc.setFill(Color.web("#F59E0B", 0.20));
@@ -359,6 +412,8 @@ public class TopologyCanvas extends Canvas {
             Color strokeColor;
             if (isActive) {
                 strokeColor = activeAccent;
+            } else if (inTraversal) {
+                strokeColor = TRAVERSAL_COLOR;
             } else if (isSelected) {
                 strokeColor = SELECTED_COLOR;
             } else if (r.isSimulated()) {
@@ -376,6 +431,19 @@ public class TopologyCanvas extends Canvas {
             gc.setFont(Font.font("Segoe UI", 12));
             double textW = label.length() * 6.8;
             gc.fillText(label, p[0] - textW / 2.0, p[1] + 4.5);
+
+            // Traversal step badge: numbered circle showing BFS/DFS visit order
+            if (traversalStep != null) {
+                double badgeX = p[0] + radius * 0.72;
+                double badgeY = p[1] - radius * 0.72;
+                gc.setFill(TRAVERSAL_COLOR);
+                gc.fillOval(badgeX - 8, badgeY - 8, 16, 16);
+                gc.setFill(Color.web("#082F49"));
+                gc.setFont(Font.font("Segoe UI", javafx.scene.text.FontWeight.BOLD, 9.5));
+                String stepText = String.valueOf(traversalStep);
+                gc.fillText(stepText, badgeX - stepText.length() * 2.9, badgeY + 3.2);
+                gc.setFont(Font.font("Segoe UI", 12));
+            }
 
             // Sub-label underneath for name or friendly description if available
             String subLabel = r.getName();

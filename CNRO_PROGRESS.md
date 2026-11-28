@@ -178,3 +178,42 @@ Implementation, tests, and docs are complete on this branch.
 3. To re-verify the build in this sandbox:
    `source ~/workspace/tools/java-env.sh && ./mvnw -o clean test`
    from `~/workspace/cnro`; expect 75 tests, BUILD SUCCESS (§5).
+
+## 8. Proposal compliance audit (2026-11-28, second session)
+
+Sheheryar supplied the original university proposal (14 requirements)
+and asked for a source-level audit, then immediate implementation of
+anything missing. Full table: `docs/proposal-compliance.md`.
+
+**Audit findings (verified against source, not docs):**
+- Requirements 1–5, 8–11, 13: COMPLETE with class/method/UI/test
+  evidence.
+- Requirements 6 & 7 (BFS / DFS): **MISSING entirely** — a full-text
+  search of `src/` found zero BFS/DFS code, UI, or tests. Dijkstra and
+  Yen existing had masked the gap.
+- Requirement 12: PARTIALLY COMPLETE — unreachable handling existed,
+  but `removeRouter`/`removeConnection` had no UI caller, so a user
+  could not disconnect a node.
+- Requirement 14: PARTIALLY COMPLETE — complexity docs covered graph,
+  Dijkstra, and Yen only.
+
+**Implemented (`e1c9bc4`):**
+- `algorithms/GraphTraversal.java`: BFS (FIFO queue) and DFS (recursive
+  preorder), adjacency-order deterministic; `TraversalResult` carries
+  visit order, parent tree, unreached router list, connectivity flag.
+  O(V+E) time / O(V) space each; weights deliberately ignored.
+- `TopologyCanvas`: `setTraversalHighlight` — sky-blue tree edges and
+  numbered visit-step badges on visited routers.
+- `NetworkSimulatorPage`: new "Graph Traversals (BFS / DFS)" card
+  (start combo, Run BFS / Run DFS, printed order + unreached list),
+  plus **Remove Router** and **Remove Link** controls. Traversals are
+  wired ONLY in Simulation Mode; Live Mode untouched.
+- Tests: `GraphTraversalTest` — 11 tests, all passing (exact orders
+  BFS R1→R2→R4→R5→R3 and DFS R1→R2→R3→R5→R4 on the sample network,
+  BFS level property, tree-edge validity, disconnected reporting,
+  weight-independence). Suite total: **86 tests**.
+- Docs: `docs/proposal-compliance.md` (this audit),
+  `docs/algorithms.md` §4 (BFS/DFS + complexity), user-guide §3.7
+  rewritten to the real Simulator page (it previously described a
+  stale Configuration-page flow), viva Q23–Q25, testing.md §2.12,
+  README feature §3 + test count 86.

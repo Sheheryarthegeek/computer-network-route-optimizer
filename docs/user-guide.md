@@ -90,10 +90,13 @@ CNRO uses an enterprise dark NOC (Network Operations Center) theme with a respon
 - Click **Export to CSV 💾** to save your route calculation log to an RFC 4180-compliant CSV file.
 - Click **Clear History 🗑** to purge local records.
 
-### 3.7 Custom Network Simulator (Viva Mode)
-Designed for live university project examinations and viva demonstrations:
-1. Navigate to **Configuration (`⚙`)**.
-2. **Add Routers:** Enter an ID (e.g. `R6`) and click `Add Router`.
-3. **Connect Links:** Enter Source, Destination, and Weight (e.g. `12.5`), then click `Connect Link`.
-4. Return to **Route Planner** or **Network Topology** to demonstrate Dijkstra and Yen's algorithm on your custom topology!
-5. Click `Restore 5-Router Sample Network` at any time to revert to default data.
+### 3.7 Network Simulator (Simulation Mode / Viva Mode)
+Open **Network Simulator (`🧪`)** in the sidebar. Everything on this page works on the simulated graph only — it never touches Live Network Mode. A preset campus network loads by default; use the preset dropdown (Sample 5-Node, Campus Backbone, Enterprise WAN, Mesh K4) or build your own:
+
+1. **Add Routers:** Enter an ID (e.g. `R6`) and an optional friendly name, then click **Add Router ＋**. Duplicate or empty IDs are rejected with a message.
+2. **Connect Links:** Choose two different routers, enter a positive weight, and click **Connect Routers 🔗**. Re-connecting the same pair updates its weight.
+3. **Dijkstra:** In *Calculate Path (Dijkstra)*, pick a source and destination and click **Solve Shortest Path ⚡** — the optimal path is highlighted on the canvas and its total cost and hop count are shown. If no path exists, the page says so plainly.
+4. **BFS / DFS traversals:** In *Graph Traversals (BFS / DFS)*, pick a start router and click **Run BFS 🌊** or **Run DFS 🌲**. The exact visit order is written out (e.g. `R1 -> R2 -> R4 -> R5 -> R3`), the canvas highlights the traversal tree in sky blue, and each visited router gets a numbered badge showing its visit step. If part of the network cannot be reached from the start, the unreached routers are listed by name.
+5. **Disconnect something:** Select a router and click **Remove Router 🗑** (its links go with it), or pick a link's two endpoints and click **Remove Link ✂**. Re-run Dijkstra or a traversal to demonstrate unreachable destinations and disconnected components.
+6. **Yen's alternatives:** Click **Push to Global Active Graph ⇄** at the top, then open **Alternative Routes (`⑂`)** to compare K-shortest loopless paths on your simulated topology.
+7. **Save/Load:** **Export Topology 💾** / **Import Topology 📂** store the simulated graph in CNRO's readable text format.
