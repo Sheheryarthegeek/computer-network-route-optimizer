@@ -117,7 +117,7 @@ mvn clean javafx:run
 ```bash
 mvn test
 ```
-The project includes 43 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, Yen's loopless paths, IP classification, and simulation topology services.
+The project includes 75 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, Yen's loopless paths (including linear traceroute-shaped topologies), IP classification, traceroute timeout/downstream-hop preservation, cross-platform ping output parsing, configuration persistence, route-history restore, and CSV/report exports.
 
 ---
 
@@ -141,7 +141,7 @@ computer-network-route-optimizer/
 │   │   │   ├── storage/                       # Local CSV persistence
 │   │   │   └── ui/                            # ThemeManager, TopologyCanvas, and 10 feature pages
 │   │   └── resources/css/                     # dashboard.css, theme-dark.css, theme-light.css
-│   └── test/java/com/cnro/                    # 43 JUnit 5 unit and integration tests
+│   └── test/java/com/cnro/                    # 75 JUnit 5 unit and integration tests
 └── docs/                                      # Technical documentation & viva guide
 ```
 

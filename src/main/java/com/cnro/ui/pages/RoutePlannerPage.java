@@ -120,9 +120,11 @@ public class RoutePlannerPage extends VBox {
 
         HBox summaryMetrics = new HBox(15);
         totalCostLabel = new Label("—");
-        totalCostLabel.setStyle("-fx-text-fill: #35D7F2; -fx-font-size: 16px; -fx-font-weight: bold;");
+        totalCostLabel.getStyleClass().add("route-step-num");
+        totalCostLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         totalHopsLabel = new Label("—");
-        totalHopsLabel.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 16px; -fx-font-weight: bold;");
+        totalHopsLabel.getStyleClass().add("selected-metric");
+        totalHopsLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
 
         summaryMetrics.getChildren().addAll(
                 new VBox(4, fieldLabel("TOTAL COST"), totalCostLabel),
@@ -221,20 +223,24 @@ public class RoutePlannerPage extends VBox {
             HBox stepRow = new HBox(10);
             stepRow.setAlignment(Pos.CENTER_LEFT);
             stepRow.setPadding(new Insets(10));
-            stepRow.setStyle("-fx-background-color: #0B1424; -fx-background-radius: 6; -fx-border-color: #26384F; -fx-border-radius: 6;");
+            stepRow.getStyleClass().add("route-step-row");
+            stepRow.setStyle("-fx-background-radius: 6; -fx-border-radius: 6;");
 
             Label stepNum = new Label("HOP " + (i + 1));
-            stepNum.setStyle("-fx-text-fill: #35D7F2; -fx-font-weight: bold; -fx-font-size: 10px;");
+            stepNum.getStyleClass().add("route-step-num");
+            stepNum.setStyle("-fx-font-weight: bold; -fx-font-size: 10px;");
             stepNum.setMinWidth(50);
 
             Label link = new Label(r1.getId() + "  ➔  " + r2.getId());
-            link.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 12px; -fx-font-weight: bold;");
+            link.getStyleClass().add("route-step-link");
+            link.setStyle("-fx-font-size: 12px; -fx-font-weight: bold;");
 
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
 
             Label cost = new Label("Cost: " + String.format("%.2f", weight));
-            cost.setStyle("-fx-text-fill: #8192AA; -fx-font-size: 11px;");
+            cost.getStyleClass().add("route-step-cost");
+            cost.setStyle("-fx-font-size: 11px;");
 
             stepRow.getChildren().addAll(stepNum, link, sp, cost);
             stepsContainer.getChildren().add(stepRow);

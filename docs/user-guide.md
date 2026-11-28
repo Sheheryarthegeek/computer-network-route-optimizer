@@ -86,6 +86,7 @@ CNRO uses an enterprise dark NOC (Network Operations Center) theme with a respon
 
 ### 3.6 Route History & Export
 - Type in the search box to filter records dynamically by source, destination, algorithm, or timestamp.
+- Select a record and click **Restore Selected Route ↩** to bring that route back onto the planner and canvas. The stored path is revalidated against the *currently active* topology and its cost is recomputed from the current link weights — if the routers or links no longer exist (for example the record came from a different topology), the restore is refused and the page tells you why.
 - Click **Export to CSV 💾** to save your route calculation log to an RFC 4180-compliant CSV file.
 - Click **Clear History 🗑** to purge local records.
 

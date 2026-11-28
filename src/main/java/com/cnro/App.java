@@ -77,11 +77,11 @@ public class App extends Application {
         cachedPages.put("topology", new TopologyPage(routeService));
         cachedPages.put("planner", new RoutePlannerPage(routeService));
         cachedPages.put("alternatives", new AlternativeRoutesPage(routeService));
-        cachedPages.put("live", new LiveNetworkPage(routeService));
+        cachedPages.put("live", new LiveNetworkPage(routeService, appConfig));
         cachedPages.put("simulator", new NetworkSimulatorPage(routeService));
         cachedPages.put("analytics", new NetworkAnalyticsPage(routeService));
         cachedPages.put("history", new RouteHistoryPage(routeService, localStorage));
-        cachedPages.put("config", new ConfigurationPage(routeService, localStorage));
+        cachedPages.put("config", new ConfigurationPage(routeService, localStorage, appConfig));
         cachedPages.put("about", new AboutPage());
 
         navigateTo("overview", "Network Overview", "Monitor infrastructure and calculate efficient paths");

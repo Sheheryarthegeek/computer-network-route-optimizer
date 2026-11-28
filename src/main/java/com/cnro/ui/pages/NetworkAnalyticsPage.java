@@ -131,7 +131,8 @@ public class NetworkAnalyticsPage extends VBox {
         reportArea = new TextArea();
         reportArea.setEditable(false);
         reportArea.setPrefHeight(340);
-        reportArea.setStyle("-fx-control-inner-background: #0B1424; -fx-text-fill: #35D7F2; -fx-font-family: 'Consolas', monospace; -fx-font-size: 11px;");
+        reportArea.getStyleClass().add("report-area");
+        reportArea.setStyle("-fx-font-family: 'Consolas', monospace; -fx-font-size: 11px;");
 
         panel.getChildren().addAll(bar, reportArea);
         return panel;

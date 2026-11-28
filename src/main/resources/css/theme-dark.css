@@ -335,3 +335,31 @@
     -fx-background-color: #142E24;
     -fx-border-color: #10B981;
 }
+
+/* Route cards, planner step rows, report & viva panes.
+   Theme-aware replacements for previously hardcoded dark inline styles,
+   which rendered as dark boxes with near-white text in the light theme. */
+.route-step-row {
+    -fx-background-color: #0B1424;
+    -fx-border-color: #26384F;
+}
+.route-step-num { -fx-text-fill: #35D7F2; }
+.route-step-link { -fx-text-fill: #EAF7FC; }
+.route-step-cost { -fx-text-fill: #8192AA; }
+.route-card {
+    -fx-background-color: #0B1424;
+    -fx-border-color: #26384F;
+}
+.route-card-best { -fx-border-color: #35D7F2; }
+.route-rank-best { -fx-text-fill: #35D7F2; }
+.route-rank-alt { -fx-text-fill: #F6AD55; }
+.route-rank-muted { -fx-text-fill: #8192AA; }
+.route-card-path { -fx-text-fill: #EAF7FC; }
+.route-card-cost { -fx-text-fill: #EAF7FC; }
+.route-card-meta { -fx-text-fill: #8192AA; }
+.report-area {
+    -fx-control-inner-background: #0B1424;
+    -fx-text-fill: #35D7F2;
+}
+.about-answer { -fx-text-fill: #DCEAF5; }
+.qa-question { -fx-text-fill: #35D7F2; }

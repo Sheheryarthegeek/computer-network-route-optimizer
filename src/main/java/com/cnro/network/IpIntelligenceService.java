@@ -19,6 +19,20 @@ public class IpIntelligenceService {
         return t;
     });
 
+    /**
+     * Dedicated pool for the blocking reverse-DNS calls themselves.
+     * The worker pool above submits a PTR lookup and waits on it with a
+     * timeout; running that lookup on the SAME fixed pool let all four
+     * workers end up waiting for queued inner tasks that could never
+     * start, so every lookup stalled until its timeout under load.
+     * A separate cached pool removes the deadlock cycle entirely.
+     */
+    private static final ExecutorService DNS_EXECUTOR = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "CNRO-Ptr-Lookup");
+        t.setDaemon(true);
+        return t;
+    });
+
     // Known Autonomous System / Organization prefixes for scientific inference
     private static final Map<String, AsnInfo> KNOWN_NETWORKS = Map.ofEntries(
             Map.entry("1.1.1.", new AsnInfo("Cloudflare, Inc.", "AS13335")),
@@ -95,8 +109,10 @@ public class IpIntelligenceService {
         EXECUTOR.submit(() -> {
             IpIntelligence result;
             try {
-                // Perform reverse DNS PTR lookup with timeout handling
-                Future<String> ptrFuture = EXECUTOR.submit(() -> {
+                // Perform reverse DNS PTR lookup with timeout handling.
+                // Runs on DNS_EXECUTOR, never on the worker pool that waits
+                // for the result (see field comment).
+                Future<String> ptrFuture = DNS_EXECUTOR.submit(() -> {
                     InetAddress addr = InetAddress.getByName(ip);
                     return addr.getCanonicalHostName();
                 });

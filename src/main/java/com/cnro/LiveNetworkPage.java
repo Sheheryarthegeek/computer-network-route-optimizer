@@ -1,5 +1,6 @@
 package com.cnro;
 
+import com.cnro.config.AppConfig;
 import com.cnro.service.RouteService;
 import com.cnro.storage.LocalStorage;
 
@@ -14,5 +15,9 @@ public class LiveNetworkPage extends com.cnro.ui.pages.LiveNetworkPage {
 
     public LiveNetworkPage(RouteService routeService) {
         super(routeService);
+    }
+
+    public LiveNetworkPage(RouteService routeService, AppConfig appConfig) {
+        super(routeService, appConfig);
     }
 }

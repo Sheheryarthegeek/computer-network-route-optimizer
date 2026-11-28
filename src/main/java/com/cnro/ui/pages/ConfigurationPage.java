@@ -31,9 +31,15 @@ public class ConfigurationPage extends VBox {
     private final Label feedbackLabel = new Label();
 
     public ConfigurationPage(RouteService routeService, LocalStorage localStorage) {
+        this(routeService, localStorage, new AppConfig(localStorage));
+    }
+
+    public ConfigurationPage(RouteService routeService, LocalStorage localStorage, AppConfig appConfig) {
         this.routeService = routeService;
         this.localStorage = localStorage;
-        this.appConfig = new AppConfig(localStorage);
+        // Prefer the application's shared AppConfig instance so in-memory
+        // state (theme, probe defaults) stays consistent across pages.
+        this.appConfig = appConfig != null ? appConfig : new AppConfig(localStorage);
 
         setSpacing(20);
         setPadding(new Insets(28, 30, 34, 30));

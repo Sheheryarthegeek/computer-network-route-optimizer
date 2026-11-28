@@ -79,7 +79,7 @@
 ---
 
 ### Q12: How are measured traceroute hops converted into graph nodes?
-> **Answer:** In `DynamicGraphBuilder.java`, every hop that responded with a valid IPv4 address is instantiated as a `Router` vertex with an ID formatted as `H<hopNumber>_<IP>` (e.g., `H1_192_168_1_1`). Unresponsive/timed-out hops are excluded from graph nodes.
+> **Answer:** In `DynamicGraphBuilder.java`, every hop that responded with a valid IPv4 address is instantiated as a `Router` vertex with an ID formatted as `H<hopNumber>` (e.g., `H1`, `H3`); the hop's IP address is stored on the router itself. Unresponsive/timed-out hops are excluded from graph nodes — but they are **not** deleted from the measurement: they stay in the hop table and the hops CSV as `TIMED_OUT`, and every responding hop after them is still parsed and graphed.
 
 ---
 
@@ -105,3 +105,28 @@
 
 ### Q17: How is route calculation history persisted across sessions?
 > **Answer:** Through `LocalStorage.java`, which serializes `RouteRecord` objects to an RFC 4180-compliant CSV file located at `~/.cnro/route_history.csv`. This avoids the unnecessary overhead of an external SQL database while guaranteeing full persistence across restarts.
+
+---
+
+### Q18: Which numbers in CNRO are *measured* and which are *estimated*?
+> **Answer:** Measured: each hop's round-trip time, because the OS `tracert`/`traceroute` tool reports the actual probe replies, and CNRO averages the (usually three) probes per hop. Estimated: the per-link edge weights in the live graph. Traceroute only gives the *cumulative* RTT to each hop, never the latency of an individual link, so CNRO derives a link weight as the RTT delta between consecutive hops, $\max(0.5, RTT_{i+1} - RTT_i)$, and labels it an estimate (Δ) in the UI. Router identities are likewise labelled by evidence: a PTR hostname is reported as resolved, a private/CGNAT address is classified by RFC range, and nothing is presented as a verified ISP router name.
+
+---
+
+### Q19: A router in the middle of a traceroute times out. What exactly does CNRO do?
+> **Answer:** The silent hop is kept in the measurement as a hop with `responded = false` — it appears in the hop table and in the exported hops CSV as `TIMED_OUT`. Parsing continues, so every responding hop *after* the gap is still discovered (this is covered by `TracerouteDownstreamTest`). In the graph, the silent hop gets no vertex, and — critically — **no edge is drawn across the gap**: an edge is only created between two strictly consecutive *responding* hops, because claiming hop 1 connects directly to hop 3 would invent a link that was never observed.
+
+---
+
+### Q20: Why does the Live Network page show no alternative routes for a traceroute?
+> **Answer:** Because a traceroute discovers exactly one linear chain of hops — a path graph. On a path graph there is mathematically only one simple path between the first and last hop, so Yen's algorithm correctly returns exactly one route, and CNRO shows exactly one. Inventing "alternatives" would mean claiming the internet offers detours that were never measured. Multiple paths are demonstrated honestly in **Simulation Mode**, where the topology is a mesh the user designs, and the UI keeps the two modes visually and logically separate.
+
+---
+
+### Q21: Explain Yen's algorithm in one minute — root path, spur node, banning.
+> **Answer:** First run Dijkstra to get the shortest path $A_1$. To find the next path, walk along $A_1$ and treat each vertex in turn as a **spur node**. The part of $A_1$ before the spur node is the fixed **root path**. Temporarily ban (a) the next edge used by every previously accepted path that shares this root path, and (b) all root-path vertices except the spur node itself — this is what guarantees the result is *loopless* and different from earlier paths. Run Dijkstra from the spur node to the destination on the reduced graph; root path + spur path is a candidate. Push all candidates into a min-heap and accept the cheapest as the next path. Repeat until $k$ paths are accepted or the heap empties — the heap emptying early is exactly how the linear-graph case in Q20 ends with one route.
+
+---
+
+### Q22: Can CNRO change how your ISP routes your traffic?
+> **Answer:** No — and the application never claims otherwise. CNRO is an *analysis and education* tool: it observes paths with the same traceroute mechanism built into the operating system, models them as graphs, and computes what the optimal path *would be* on the observed or simulated topology. Real forwarding decisions are made by ISP routers running OSPF/BGP, which no desktop application can override. The audit report and About page state this explicitly.

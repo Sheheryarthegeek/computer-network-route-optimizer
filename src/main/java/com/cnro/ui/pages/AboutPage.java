@@ -109,14 +109,16 @@ public class AboutPage extends VBox {
     private TitledPane qPane(String question, String answer) {
         Label ansLabel = new Label(answer);
         ansLabel.setWrapText(true);
-        ansLabel.setStyle("-fx-text-fill: #DCEAF5; -fx-font-size: 12px; -fx-line-spacing: 4px;");
+        ansLabel.getStyleClass().add("about-answer");
+        ansLabel.setStyle("-fx-font-size: 12px; -fx-line-spacing: 4px;");
 
         VBox content = new VBox(ansLabel);
         content.setPadding(new Insets(12));
-        content.setStyle("-fx-background-color: #0B1424;");
+        content.getStyleClass().add("route-card");
 
         TitledPane pane = new TitledPane(question, content);
-        pane.setStyle("-fx-text-fill: #35D7F2; -fx-font-weight: bold;");
+        pane.getStyleClass().add("qa-question");
+        pane.setStyle("-fx-font-weight: bold;");
         return pane;
     }
 
@@ -128,7 +130,8 @@ public class AboutPage extends VBox {
 
     private Label metaValue(String text) {
         Label l = new Label(text);
-        l.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 13px; -fx-font-weight: bold;");
+        l.getStyleClass().add("selected-metric");
+        l.setStyle("-fx-font-size: 13px; -fx-font-weight: bold;");
         return l;
     }
 }

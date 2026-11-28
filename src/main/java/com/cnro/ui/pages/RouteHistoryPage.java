@@ -94,6 +94,10 @@ public class RouteHistoryPage extends VBox {
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
 
+        Button restoreBtn = new Button("Restore Selected Route  ↩");
+        restoreBtn.getStyleClass().add("calculate-button");
+        restoreBtn.setOnAction(e -> restoreSelectedRoute());
+
         Button exportBtn = new Button("Export to CSV  💾");
         exportBtn.getStyleClass().add("calculate-button");
         exportBtn.setOnAction(e -> exportToCsv());
@@ -102,7 +106,7 @@ public class RouteHistoryPage extends VBox {
         clearBtn.getStyleClass().add("calculate-button");
         clearBtn.setOnAction(e -> clearAllHistory());
 
-        bar.getChildren().addAll(searchField, sp, exportBtn, clearBtn);
+        bar.getChildren().addAll(searchField, sp, restoreBtn, exportBtn, clearBtn);
         return bar;
     }
 
@@ -114,7 +118,7 @@ public class RouteHistoryPage extends VBox {
         Label t = new Label("Saved Path Calculation Records");
         t.getStyleClass().add("panel-heading");
 
-        Label hint = new Label("Select any historical calculation row to restore and visualize that path on the network topology.");
+        Label hint = new Label("Select a row and click Restore Selected Route to make it the current route again and visualize it on the Topology / Route Planner pages.");
         hint.getStyleClass().add("panel-subtitle");
 
         historyTable.getColumns().add(col("TIMESTAMP", RouteRecord::getTimestamp, 150));
@@ -164,6 +168,29 @@ public class RouteHistoryPage extends VBox {
 
     private void updateCountLabel() {
         countLabel.setText("Showing " + filteredRecords.size() + " of " + masterRecords.size() + " saved calculation records");
+    }
+
+    /**
+     * Restores the selected record as the application's current route.
+     * Restoration is only possible when the stored path still exists on
+     * the active graph; the feedback label says so honestly when it does
+     * not (previously, selecting a row merely changed a label while the
+     * hint text promised a restore that never happened).
+     */
+    private void restoreSelectedRoute() {
+        RouteRecord selected = historyTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            feedbackLabel.setText("Select a history row first, then click Restore Selected Route.");
+            return;
+        }
+        routeService.restoreRoute(selected).ifPresentOrElse(
+                route -> feedbackLabel.setText("Restored route " + route.getPathString()
+                        + " (cost " + String.format("%.2f", route.getTotalCost())
+                        + " recomputed on the current graph). Open Route Planner or Topology to view it highlighted."),
+                () -> feedbackLabel.setText("Cannot restore: the path " + selected.getPathText()
+                        + " does not exist on the currently active graph ("
+                        + routeService.getNetworkContextName() + ").")
+        );
     }
 
     private void clearAllHistory() {

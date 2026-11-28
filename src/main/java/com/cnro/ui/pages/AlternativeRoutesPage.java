@@ -150,10 +150,12 @@ public class AlternativeRoutesPage extends VBox {
     private VBox buildAlgorithmExplanation() {
         VBox box = new VBox(8);
         box.setPadding(new Insets(16));
-        box.setStyle("-fx-background-color: #0B1424; -fx-background-radius: 8; -fx-border-color: #1A384F; -fx-border-radius: 8;");
+        box.getStyleClass().add("route-card");
+        box.setStyle("-fx-background-radius: 8; -fx-border-radius: 8;");
 
         Label title = new Label("UNDER THE HOOD: YEN'S K-SHORTEST LOOPLESS PATHS ALGORITHM");
-        title.setStyle("-fx-text-fill: #35D7F2; -fx-font-weight: bold; -fx-font-size: 11px;");
+        title.getStyleClass().add("route-step-num");
+        title.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
 
         Label desc = new Label(
                 "Yen's algorithm computes alternative paths by identifying 'spur nodes' along previously accepted shortest paths. " +
@@ -161,7 +163,8 @@ public class AlternativeRoutesPage extends VBox {
                 "To prevent cycles and loops, edge banning is applied to links used by preceding routes, and node banning is applied to root nodes. " +
                 "The lowest-cost candidate is iteratively polled from a Min-PriorityQueue, guaranteeing strict cost ranking."
         );
-        desc.setStyle("-fx-text-fill: #8192AA; -fx-font-size: 11px;");
+        desc.getStyleClass().add("route-card-meta");
+        desc.setStyle("-fx-font-size: 11px;");
         desc.setWrapText(true);
 
         box.getChildren().addAll(title, desc);
@@ -181,7 +184,10 @@ public class AlternativeRoutesPage extends VBox {
         }
 
         try {
-            routeService.calculateRoute(src, dst);
+            // Honour the K selected in the UI; this previously always used
+            // the service default (3) regardless of the combo's value.
+            int k = kCombo.getValue() != null ? kCombo.getValue() : RouteService.DEFAULT_ALTERNATIVES_K;
+            routeService.calculateRoute(src, dst, k);
             refreshDisplay();
         } catch (Exception ex) {
             summaryLabel.setText("Error: " + ex.getMessage());
@@ -208,31 +214,34 @@ public class AlternativeRoutesPage extends VBox {
 
             VBox card = new VBox(8);
             card.setPadding(new Insets(14));
-            card.setStyle(
-                    "-fx-background-color: #0B1424;" +
-                    "-fx-background-radius: 8;" +
-                    "-fx-border-color: " + (i == 0 ? "#35D7F2" : "#26384F") + ";" +
-                    "-fx-border-radius: 8;"
-            );
+            card.getStyleClass().add("route-card");
+            if (i == 0) {
+                card.getStyleClass().add("route-card-best");
+            }
+            card.setStyle("-fx-background-radius: 8; -fx-border-radius: 8;");
 
             HBox top = new HBox();
             top.setAlignment(Pos.CENTER_LEFT);
             Label rankLabel = new Label(i == 0 ? "★ BEST ROUTE (OPTIMAL)" : "ROUTE #" + rank + " (+" + String.format("%.1f", route.getCostDeltaPercent()) + "% cost)");
-            rankLabel.setStyle("-fx-text-fill: " + (i == 0 ? "#35D7F2" : "#F6AD55") + "; -fx-font-weight: bold; -fx-font-size: 11px;");
+            rankLabel.getStyleClass().add(i == 0 ? "route-rank-best" : "route-rank-alt");
+            rankLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 11px;");
 
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
 
             Label cost = new Label("COST: " + String.format("%.2f", route.getTotalCost()));
-            cost.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 12px; -fx-font-weight: bold;");
+            cost.getStyleClass().add("route-card-cost");
+            cost.setStyle("-fx-font-size: 12px; -fx-font-weight: bold;");
 
             top.getChildren().addAll(rankLabel, sp, cost);
 
             Label path = new Label(route.getPathString());
-            path.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 13px; -fx-font-weight: bold;");
+            path.getStyleClass().add("route-card-path");
+            path.setStyle("-fx-font-size: 13px; -fx-font-weight: bold;");
 
             Label hops = new Label("Hops: " + route.getHopCount() + "  |  Algorithm: Yen's Loopless");
-            hops.setStyle("-fx-text-fill: #8192AA; -fx-font-size: 10.5px;");
+            hops.getStyleClass().add("route-card-meta");
+            hops.setStyle("-fx-font-size: 10.5px;");
 
             Button highlightBtn = new Button("Highlight on Canvas  ↗");
             highlightBtn.getStyleClass().add("calculate-button");

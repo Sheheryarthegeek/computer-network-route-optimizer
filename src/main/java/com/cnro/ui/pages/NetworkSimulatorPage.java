@@ -120,11 +120,11 @@ public class NetworkSimulatorPage extends VBox {
         presetCombo.setValue("Campus Backbone (6 Nodes, Multiple Loops)");
         presetCombo.setOnAction(e -> loadSelectedPreset());
 
-        Button exportBtn = new Button("Export JSON  💾");
+        Button exportBtn = new Button("Export Topology  💾");
         exportBtn.getStyleClass().add("calculate-button");
         exportBtn.setOnAction(e -> exportTopology());
 
-        Button importBtn = new Button("Import JSON  📂");
+        Button importBtn = new Button("Import Topology  📂");
         importBtn.getStyleClass().add("calculate-button");
         importBtn.setOnAction(e -> importTopology());
 
@@ -359,8 +359,8 @@ public class NetworkSimulatorPage extends VBox {
     private void exportTopology() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Export Simulated Topology");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files (*.json)", "*.json"));
-        fc.setInitialFileName("simulation_topology.json");
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("CNRO Topology Files (*.txt)", "*.txt"));
+        fc.setInitialFileName("simulation_topology.txt");
 
         File file = fc.showSaveDialog(getScene().getWindow());
         if (file != null) {
@@ -376,7 +376,7 @@ public class NetworkSimulatorPage extends VBox {
     private void importTopology() {
         FileChooser fc = new FileChooser();
         fc.setTitle("Import Simulated Topology");
-        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("JSON Files (*.json)", "*.json"));
+        fc.getExtensionFilters().add(new FileChooser.ExtensionFilter("CNRO Topology Files (*.txt)", "*.txt"));
 
         File file = fc.showOpenDialog(getScene().getWindow());
         if (file != null) {

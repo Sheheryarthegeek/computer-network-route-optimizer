@@ -167,7 +167,11 @@ public class SimulationTopologyService {
     }
 
     /**
-     * Exports a simulated NetworkGraph to a human-readable JSON-like format.
+     * Exports a simulated NetworkGraph to CNRO's human-readable sectioned
+     * text format: a [ROUTERS] section (id,name,ip per line) followed by a
+     * [CONNECTIONS] section (source,destination,weight per line). This is
+     * deliberately plain text a student can read and edit by hand; it is
+     * not JSON, and the UI labels it accordingly.
      */
     public void exportTopologyToFile(NetworkGraph graph, File file) throws IOException {
         if (graph == null || file == null) return;

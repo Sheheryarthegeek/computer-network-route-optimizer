@@ -25,18 +25,34 @@ mvnw.cmd test
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.algorithms.DijkstraTest
 [INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.algorithms.YenLinearTopologyTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.config.AppConfigTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.graph.DynamicGraphBuilderTest
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.graph.NetworkGraphTest
 [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.network.IpClassifierTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.network.PingMonitorTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.network.TracerouteDownstreamTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.network.TracerouteMonitorTest
 [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.service.ExportServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.service.RouteServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Running com.cnro.service.SimulationTopologyServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.storage.LocalStorageTest
 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 34, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
@@ -94,3 +110,31 @@ mvnw.cmd test
 ### 2.6 Persistence & Storage (`LocalStorageTest.java` - 2 Tests)
 - `testAppendAndLoadRoutes`: Appends records to a temporary CSV file and verifies exact deserialization.
 - `testClearHistory`: Confirms purging the history file removes all persisted records.
+
+### 2.7 Cross-Platform Ping Parsing (`PingMonitorTest.java` - 7 Tests)
+- Parses the Windows dialect (`Received = n`, `Average = nms`) and the Linux dialect (`n received`, `rtt min/avg/max/mdev`) into identical `PingStats`.
+- All-timeout output in both dialects yields `received = 0` and latency `-1` — no latency is ever invented for an unreachable target.
+- Truncated output with visible per-reply times but no statistics block still reports reachability, recovering the count and average from the replies.
+- Targets that look like ping flags (leading `-`) are rejected before any process is started.
+
+### 2.8 Timeout & Downstream Preservation (`TracerouteDownstreamTest.java` - 4 Tests)
+- Full Windows `tracert` and Linux `traceroute` transcripts with a mid-path timeout: every hop is parsed in order, including all hops *after* the silent one.
+- Graph construction over `[responded, timeout, responded, responded]` keeps all three responding routers, creates the real post-gap edge, and creates **no** edge across the gap.
+
+### 2.9 Yen's on Linear Topologies (`YenLinearTopologyTest.java` - 3 Tests)
+- A linear chain `A-B-C-D` (the shape a traceroute discovers) returns exactly **one** route even when $k = 5$ — alternative routes are never invented.
+- A detour topology returns exactly its two real loopless paths, ranked by cost.
+
+### 2.10 Route Service Behaviour (`RouteServiceTest.java` - 8 Tests)
+- The Alternative Routes $k$ value is honoured (sample network: $k{=}5 \to 5$ routes, $k{=}2 \to 2$, default $\to 3$) and clamped to $1..10$.
+- Mode-change listeners fire only on an actual mode change.
+- History restore revalidates the stored path against the *current* graph and recomputes its cost from current edge weights (a deliberately corrupted stored cost of `999` restores as the true `22.0`); paths from a different topology are refused.
+
+### 2.11 Configuration (`AppConfigTest.java` - 4 Tests)
+- Full save/reload round-trip of every setting through `LocalStorage`.
+- Numeric settings are clamped (`maxHops` $1..30$, `timeoutMs` $200..5000$, `pingCount` $1..10$); a fresh directory yields the documented defaults; null storage is tolerated.
+
+### 2.12 Exports (`ExportServiceTest.java` - 6 Tests)
+- Routes CSV header and quoted rows; hops CSV exports timed-out hops as `TIMED_OUT` instead of dropping them.
+- Audit report contains graph metrics and the route summary, and states plainly when no live measurement exists.
+- Embedded quotes in CSV fields are escaped by doubling; a null target file is rejected.

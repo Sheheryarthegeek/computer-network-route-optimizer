@@ -1,8 +1,10 @@
 package com.cnro.ui.pages;
 
+import com.cnro.config.AppConfig;
 import com.cnro.graph.DynamicGraphBuilder;
 import com.cnro.graph.NetworkGraph;
 import com.cnro.model.Connection;
+import com.cnro.model.Router;
 import com.cnro.network.IpIntelligence;
 import com.cnro.network.IpIntelligenceService;
 import com.cnro.network.NetworkMeasurement;
@@ -48,10 +50,10 @@ public class LiveNetworkPage extends VBox {
     private final ExportService exportService = new ExportService();
     private final IpIntelligenceService ipIntelService = new IpIntelligenceService();
 
-    private final TextField targetField = new TextField("1.1.1.1");
+    private final TextField targetField;
     private final ComboBox<String> presetCombo = new ComboBox<>();
-    private final TextField maxHopsField = new TextField("15");
-    private final TextField timeoutField = new TextField("1000");
+    private final TextField maxHopsField;
+    private final TextField timeoutField;
 
     private final Button scanButton = new Button("Run Traceroute  ⚡");
     private final Button cancelButton = new Button("Cancel  ⏹");
@@ -75,7 +77,17 @@ public class LiveNetworkPage extends VBox {
     private NetworkMeasurement lastMeasurement;
 
     public LiveNetworkPage(RouteService routeService) {
+        this(routeService, null);
+    }
+
+    public LiveNetworkPage(RouteService routeService, AppConfig appConfig) {
         this.routeService = routeService;
+        // Probe defaults come from the shared application configuration, so
+        // values saved on the Configuration page actually govern this page
+        // (they were previously hardcoded here and the settings were dead).
+        this.targetField = new TextField(appConfig != null ? appConfig.getDefaultTarget() : "1.1.1.1");
+        this.maxHopsField = new TextField(String.valueOf(appConfig != null ? appConfig.getMaxHops() : 15));
+        this.timeoutField = new TextField(String.valueOf(appConfig != null ? appConfig.getTimeoutMs() : 1000));
         setSpacing(20);
         setPadding(new Insets(28, 30, 34, 30));
         getStyleClass().add("dashboard-content");
@@ -480,8 +492,8 @@ public class LiveNetworkPage extends VBox {
         // Draw connections for valid consecutive responding hops
         if (discoveredGraph != null) {
             for (Connection conn : discoveredGraph.getAllConnections()) {
-                int idxA = findHopIndex(conn.getSource().getName());
-                int idxB = findHopIndex(conn.getDestination().getName());
+                int idxA = findHopIndex(conn.getSource());
+                int idxB = findHopIndex(conn.getDestination());
                 if (idxA >= 0 && idxB >= 0) {
                     gc.setStroke(edgeColor);
                     gc.setLineWidth(3);
@@ -530,14 +542,27 @@ public class LiveNetworkPage extends VBox {
         }
     }
 
-    private int findHopIndex(String targetName) {
+    /**
+     * Locates the canvas index of the hop a graph router represents.
+     * Matches on the router ID assigned by DynamicGraphBuilder
+     * ("H" + hopNumber), falling back to the IP address. The previous
+     * name-based match silently failed for private/internal hops, whose
+     * friendly labels ("Default Gateway (Hop 1)", "Internal Router
+     * (Hop N)", CGNAT labels) contain no IP address, so every edge
+     * touching the first hops of a trace was never drawn.
+     */
+    private int findHopIndex(Router router) {
+        if (router == null) return -1;
         for (int i = 0; i < currentHops.size(); i++) {
             NetworkMeasurement.Hop h = currentHops.get(i);
-            if (h.hasResponded()) {
-                String candidate = "Hop " + h.getHopNumber() + " (" + h.getIpAddress() + ")";
-                if (candidate.equals(targetName) || h.getIpAddress().equals(targetName) || targetName.contains(h.getIpAddress())) {
-                    return i;
-                }
+            if (h.hasResponded() && ("H" + h.getHopNumber()).equals(router.getId())) {
+                return i;
+            }
+        }
+        for (int i = 0; i < currentHops.size(); i++) {
+            NetworkMeasurement.Hop h = currentHops.get(i);
+            if (h.hasResponded() && h.getIpAddress().equals(router.getIpAddress())) {
+                return i;
             }
         }
         return -1;

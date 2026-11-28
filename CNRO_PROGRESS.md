@@ -1,0 +1,175 @@
+# CNRO Completion — Progress Log
+
+Branch: `muse/cnro-completion` (from `main` @ `c0053fe`)
+Started: 2026-11-28 by Muse (Sheheryar's assistant), continuing the redesign
+work previously done in Cursor/Antigravity (commit `c0053fe`).
+
+This file is the continuity record: architecture, what already worked, what
+was broken, what this branch changes, build/test evidence, known limitations,
+and the exact next actions if execution is interrupted.
+
+---
+
+## 1. Current architecture
+
+- **Stack:** Java 21, JavaFX 21.0.5, Maven (wrapper, Maven 3.10.2), JUnit 5.11.4.
+- **Entry point:** `com.cnro.App` — JavaFX dashboard, sidebar navigation,
+  pages cached in a map, topbar with mode pill (SIMULATION vs LIVE PROBE),
+  environment pill, theme toggle.
+- **Packages:**
+  - `model` — `Router`, `Connection` (undirected weighted edge), `RouteRecord`.
+  - `graph` — `NetworkGraph` (adjacency-list undirected weighted graph),
+    `DynamicGraphBuilder` (builds a graph from traceroute hops; only strictly
+    consecutive *responding* hops are linked; edge weight = RTT delta with a
+    0.5 ms floor — an **estimate**, labelled as such).
+  - `algorithms` — `Dijkstra` (PQ-based SSSP), `AlternativeRoutes`
+    (Yen's K-shortest loopless paths), `RouteResult`.
+  - `network` — `TracerouteMonitor` (OS `tracert`/`traceroute` subprocess,
+    streaming line parser), `PingMonitor`, `NetworkMeasurement` (+ `Hop`),
+    `IpClassifier`/`IpClassification` (RFC 1918/6598/1122/3927 + public/IPv6),
+    `IpIntelligence`/`IpIntelligenceService` (async reverse-DNS PTR + small
+    built-in ASN prefix table; lookups suppressed for private/internal IPs),
+    `NetworkInfo` (local interfaces).
+  - `service` — `RouteService` (active graph + mode, route calculation,
+    history persistence, change listeners), `SimulationTopologyService`
+    (presets: Sample 5-node, Campus Backbone, Enterprise WAN, Mesh K4;
+    topology import/export in a sectioned text format),
+    `ExportService` (routes CSV, hops CSV, text audit report).
+  - `storage` — `LocalStorage` (CSV route history + settings under `~/.cnro`).
+  - `config` — `AppConfig` (default target, max hops, timeout, ping count,
+    cost model, theme; persisted via `LocalStorage`).
+  - `ui` — `ThemeManager` (dark/light stylesheets), `ui.components.TopologyCanvas`
+    (pan/zoom canvas visualizer), `ui.pages.*` (Overview, Topology,
+    RoutePlanner, AlternativeRoutes, LiveNetwork, NetworkSimulator,
+    NetworkAnalytics, RouteHistory, Configuration, About).
+- **Modes stay distinct:** `RouteService.NetworkMode` = SIMULATION vs
+  LIVE_PROBE; the live graph is only adopted into the planner when the user
+  clicks "Adopt as Active Topology". A linear traceroute path has no
+  alternative routes and the app never claims to change ISP routing.
+
+## 2. Existing completed features (verified by code inspection, pre-existing)
+
+- Dijkstra + Yen implementations with unit tests (incl. loopless property,
+  k=1, k > available paths, unreachable, invalid args).
+- Traceroute parsing incl. `<1 ms`, multi-probe averaging, timeout lines;
+  timeouts are kept as hops (responded=false) — downstream hops preserved.
+- DynamicGraphBuilder never invents edges across a timeout gap.
+- IP classification + PTR resolution with private-IP suppression.
+- Route history persistence (CSV) with round-trip tests; topology
+  import/export; CSV exports; audit report generation.
+- Preset topologies, editable simulation sandbox, canvas visualizer with
+  pan/zoom/selection, dark/light themes, configuration page.
+
+## 3. Defects found in audit (fixed on this branch — see §4)
+
+1. **Theme toggle broken:** `ThemeManager.toggleTheme()` / `setTheme(Theme)`
+   never re-apply stylesheets to the live `Scene` (only the button label
+   changed). Affects topbar toggle and Configuration page.
+2. **PingMonitor Windows-only:** used `ping -n 4 -w 1500` and Windows
+   output patterns ("Received =", "Average ="); on Linux/macOS the flags
+   and output format differ, so measurements silently failed there.
+3. **IpIntelligenceService PTR stalls:** reverse-DNS tasks submit a nested
+   task to the *same* fixed 4-thread pool and block on it — under load all
+   workers can wait on queued inner tasks, so PTR lookups time out
+   spuriously (1.5 s) and hostnames stay unresolved.
+4. **Live page canvas edges missing for private hops:** `findHopIndex`
+   matched connections by router *name*, but friendly labels for private
+   hops ("Default Gateway (Hop 1)", "Internal Router (Hop N)", CGNAT)
+   contain no IP, so edges touching them never rendered.
+5. **Configuration not wired to Live page:** Live page defaults were
+   hardcoded (`1.1.1.1`, 15 hops, 1000 ms); `AppConfig` values were saved
+   but never applied there. ConfigurationPage also used its own AppConfig
+   instance instead of the shared one.
+6. **Alternative Routes "K" selector ignored:** the page offers a K combo
+   but `RouteService.calculateRoute` always computed k=3.
+7. **Route History "restore" was cosmetic:** selecting a row only changed
+   a label; the hint text promised restore/visualize that never happened.
+8. **Simulator export mislabeled "JSON":** buttons/file filter say JSON,
+   the actual format is the sectioned text format (`.txt`-style content).
+9. **Hardcoded dark colors** in RoutePlanner step rows and
+   AlternativeRoutes cards render wrongly in the light theme.
+10. `RouteService.addModeChangeListener` was an empty stub (App registers
+    a listener that could never fire). Mode changes do fire graph-change
+    notifications; the stub is now implemented properly.
+
+## 4. Changes made on this branch
+
+- `2053dbc` — `CNRO_PROGRESS.md` created (this file).
+- `79679d7` — **Batch 1:** ThemeManager now remembers the last themed Scene
+  and re-applies stylesheets on theme toggle (§3.1). PingMonitor rewritten
+  cross-platform: Windows `-n/-w`, Linux `-c/-W` seconds, macOS `-c/-W` ms;
+  static `parsePingOutput` handles both output dialects; targets starting
+  with `-` are rejected (§3.2). IpIntelligenceService PTR lookups moved to
+  a dedicated cached executor so the fixed worker pool can no longer stall
+  waiting on its own sub-tasks (§3.3).
+- `7288a08` + `1a30dfc` — **Batch 2:** Live page canvas resolves hops by
+  router ID (`H<hopNumber>`) with IP fallback, so edges touching
+  private/CGNAT hops draw again (§3.4). AppConfig is now shared: the Live
+  page's probe defaults (target, max hops, timeout) come from the saved
+  configuration, and ConfigurationPage edits the same instance (§3.5).
+- `0012234` — **Batch 3:** RouteService `calculateRoute(src, dst, k)` —
+  the Alternative Routes K selector (2–5) is honoured, clamped to 1–10
+  (§3.6). Mode-change listeners are real (fired from `setGraph` only on an
+  actual mode change) (§3.10). Route History "Restore Selected Route"
+  genuinely restores: the stored path is revalidated against the current
+  graph and its cost recomputed from current edge weights; foreign or
+  broken paths are refused with feedback (§3.7).
+- `e4c5b3d` — **Batch 4:** Hardcoded dark-theme colors in Route Planner
+  step rows/metrics, Alternative Routes cards, Overview route cards,
+  About Q&A panes, and the Analytics report area replaced by theme-aware
+  CSS classes defined in both `theme-dark.css` and `theme-light.css`
+  (§3.9). Simulator Export/Import relabelled from "JSON" to the honest
+  "CNRO Topology" text format (`.txt`) (§3.8).
+- `5a82582` — **Tests + parser fix:** 32 new tests (see §5). Writing them
+  exposed a real PingMonitor bug — the per-reply fallback was gated on
+  `received > 0`, making its `received == 0` recovery branch unreachable,
+  so truncated ping output with visible replies reported "unreachable".
+  Fixed.
+- Environment only (not in repo): Temurin JDK 21 installed in the sandbox;
+  local Maven repository pre-populated from Maven Central via curl.
+
+## 5. Build & test results
+
+Environment note: this sandbox blocks direct TCP from Java processes
+(Muse permission `other_tcp` = Deny), so Maven runs fully offline
+(`./mvnw -o -Dmaven.repo.local=...`) against a local repository populated
+with the exact artifacts from Maven Central. On Sheheryar's Windows
+machine a normal online `./mvnw clean test` works unchanged.
+
+- **Baseline (unmodified `c0053fe`), 2026-11-28:** `clean test` →
+  BUILD SUCCESS. **43 tests run, 0 failures, 0 errors, 0 skipped**
+  (AlternativeRoutes 6, Dijkstra 5, DynamicGraphBuilder 4, NetworkGraph 11,
+  IpClassifier 6, TracerouteMonitor 6, SimulationTopologyService 3,
+  LocalStorage 2). All 40 main source files compile cleanly.
+- **Final (this branch, after `5a82582`), 2026-11-28:** `clean test` →
+  BUILD SUCCESS. **75 tests run, 0 failures, 0 errors, 0 skipped** —
+  the 43 baseline tests plus 32 new: PingMonitorTest 7,
+  TracerouteDownstreamTest 4, YenLinearTopologyTest 3, RouteServiceTest 8,
+  AppConfigTest 4, ExportServiceTest 6. `package -DskipTests` →
+  BUILD SUCCESS, producing
+  `target/computer-network-route-optimizer-2.0.0.jar`.
+
+## 6. Known limitations
+
+- JavaFX UI cannot be visually verified in this headless Linux sandbox;
+  final visual check is on the user's Windows machine (screenshots).
+- Live traceroute depends on the OS `tracert`/`traceroute` binary.
+- Edge weights in live mode are RTT-delta **estimates**, not measured
+  per-link latencies; the UI labels them Δ (delta) accordingly.
+- The built-in ASN table covers a few well-known anycast prefixes only;
+  everything else relies on PTR hostname inference and is labelled as such.
+
+## 7. Exact next actions if interrupted
+
+Implementation, tests, and docs are complete on this branch. Remaining:
+
+1. Push `muse/cnro-completion` to GitHub (never force-push; `main`
+   untouched). If push was already done, verify with
+   `git log origin/muse/cnro-completion --oneline -1`.
+2. On Sheheryar's Windows machine: `mvnw.cmd clean javafx:run` (or run the
+   packaged jar), exercise the theme toggle, a live traceroute, K=2 vs
+   K=5 alternatives, and History restore; send screenshots back for any
+   final visual adjustments.
+3. To re-verify the build in this sandbox:
+   `source ~/workspace/tools/java-env.sh && ./mvnw -o clean test`
+   from `~/workspace/cnro`; expect 75 tests, BUILD SUCCESS (§5).

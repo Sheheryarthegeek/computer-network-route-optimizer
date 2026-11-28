@@ -3,6 +3,7 @@ package com.cnro.ui;
 import com.cnro.config.AppConfig;
 import javafx.scene.Scene;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -37,6 +38,15 @@ public class ThemeManager {
     private static Theme currentTheme = Theme.DARK;
     private static AppConfig appConfig;
     private static final List<Consumer<Theme>> LISTENERS = new ArrayList<>();
+
+    /**
+     * The scene most recently themed via {@link #applyTheme(Scene)}.
+     * Toggle/set calls that arrive without a scene reference (topbar button,
+     * Configuration page) re-apply the new theme to this scene; without it,
+     * switching themes only changed internal state and button labels while
+     * the window kept the old stylesheet.
+     */
+    private static WeakReference<Scene> activeScene;
 
     public static void init(AppConfig config) {
         appConfig = config;
@@ -74,6 +84,7 @@ public class ThemeManager {
 
     public static void applyTheme(Scene scene) {
         if (scene == null) return;
+        activeScene = new WeakReference<>(scene);
         scene.getStylesheets().clear();
 
         var commonCss = ThemeManager.class.getResource("/css/dashboard.css");
@@ -94,7 +105,11 @@ public class ThemeManager {
             appConfig.setTheme(theme.name());
             appConfig.saveSettings();
         }
-        applyTheme(scene);
+        Scene target = scene;
+        if (target == null && activeScene != null) {
+            target = activeScene.get();
+        }
+        applyTheme(target);
         notifyListeners();
     }
 

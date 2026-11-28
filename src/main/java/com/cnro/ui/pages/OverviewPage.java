@@ -386,25 +386,27 @@ public class OverviewPage extends VBox {
 
             VBox card = new VBox(6);
             card.setPadding(new Insets(12));
-            card.setStyle(
-                    "-fx-background-color: #0B1424;" +
-                    "-fx-background-radius: 8;" +
-                    "-fx-border-color: " + (i == 0 ? "#35D7F2" : "#26384F") + ";" +
-                    "-fx-border-radius: 8;"
-            );
+            card.getStyleClass().add("route-card");
+            if (i == 0) {
+                card.getStyleClass().add("route-card-best");
+            }
+            card.setStyle("-fx-background-radius: 8; -fx-border-radius: 8;");
 
             HBox top = new HBox();
             top.setAlignment(Pos.CENTER_LEFT);
             Label rankLabel = new Label(i == 0 ? "★ OPTIMAL (ROUTE 1)" : "ALTERNATIVE " + rank + " (+" + String.format("%.1f", alt.getCostDeltaPercent()) + "%)");
-            rankLabel.setStyle("-fx-text-fill: " + (i == 0 ? "#35D7F2" : "#8192AA") + "; -fx-font-weight: bold; -fx-font-size: 10px;");
+            rankLabel.getStyleClass().add(i == 0 ? "route-rank-best" : "route-rank-muted");
+            rankLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 10px;");
             Region sp = new Region();
             HBox.setHgrow(sp, Priority.ALWAYS);
             Label cost = new Label("COST: " + String.format("%.2f", alt.getTotalCost()) + "  |  HOPS: " + alt.getHopCount());
-            cost.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 11px; -fx-font-weight: bold;");
+            cost.getStyleClass().add("route-card-cost");
+            cost.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
             top.getChildren().addAll(rankLabel, sp, cost);
 
             Label pathLabel = new Label(alt.getPathString());
-            pathLabel.setStyle("-fx-text-fill: #EAF7FC; -fx-font-size: 13px; -fx-font-weight: bold;");
+            pathLabel.getStyleClass().add("route-card-path");
+            pathLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold;");
 
             Button pick = new Button("Visualize Route  ↗");
             pick.getStyleClass().add("calculate-button");
