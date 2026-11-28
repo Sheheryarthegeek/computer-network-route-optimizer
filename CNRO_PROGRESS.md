@@ -161,11 +161,16 @@ machine a normal online `./mvnw clean test` works unchanged.
 
 ## 7. Exact next actions if interrupted
 
-Implementation, tests, and docs are complete on this branch. Remaining:
+Implementation, tests, and docs are complete on this branch.
 
-1. Push `muse/cnro-completion` to GitHub (never force-push; `main`
-   untouched). If push was already done, verify with
-   `git log origin/muse/cnro-completion --oneline -1`.
+1. ~~Push `muse/cnro-completion` to GitHub~~ — **DONE 2026-11-28.**
+   The branch was created from `main` @ `c0053fe` and the completed tree
+   pushed via the GitHub connector as snapshot commit
+   `8d1d4a7d93d18f07112f27256066887b03b00668` (the connector's
+   `push_files` creates one snapshot commit; the granular 8-commit
+   history — `2053dbc`, `79679d7`, `7288a08`, `1a30dfc`, `0012234`,
+   `e4c5b3d`, `5a82582`, `6e2e49b` — is preserved in the local clone at
+   `~/workspace/cnro`). `main` was never touched. Remaining:
 2. On Sheheryar's Windows machine: `mvnw.cmd clean javafx:run` (or run the
    packaged jar), exercise the theme toggle, a live traceroute, K=2 vs
    K=5 alternatives, and History restore; send screenshots back for any
