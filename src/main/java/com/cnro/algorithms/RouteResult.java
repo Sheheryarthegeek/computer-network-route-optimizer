@@ -67,6 +67,10 @@ public class RouteResult {
         return path.stream().map(Router::getId).collect(Collectors.joining(" -> "));
     }
 
+    public String getPathDescription() {
+        return getPathString();
+    }
+
     public static RouteResult notFound(String algorithm) {
         return new RouteResult(Collections.emptyList(), Double.POSITIVE_INFINITY, algorithm, 0, 0.0);
     }

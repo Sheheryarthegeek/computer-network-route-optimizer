@@ -8,7 +8,7 @@
 
 A desktop-based **Computer Network Monitoring, Graph Visualization, and Route Optimization Application** developed as a university Data Structures and Algorithms (DSA) project.
 
-Designed in the style of an enterprise **Network Operations Center (NOC)**, CNRO models computer networks as weighted undirected graphs, discovers physical Internet path topologies using real-time traceroute probes, and computes optimal and alternative fallback paths using fundamental graph algorithms.
+Designed with a modern **Linear / Vercel-inspired desktop aesthetic**, CNRO features dual **Dark (Obsidian & Emerald)** and **Light (Paper & Cobalt)** themes, models computer networks as weighted undirected graphs, discovers physical Internet path topologies using real-time traceroute probes with asynchronous reverse DNS PTR intelligence, and computes optimal and alternative fallback paths using fundamental graph algorithms.
 
 ---
 
@@ -27,45 +27,42 @@ Designed in the style of an enterprise **Network Operations Center (NOC)**, CNRO
 
 ## 🌟 Key Features
 
-### 1. Weighted Graph Data Structure (Adjacency List)
-- Models routers as vertices and network connections as weighted undirected edges.
-- Space complexity $O(V + E)$ utilizing `LinkedHashMap` for $O(1)$ vertex lookup and $O(\text{deg}(v))$ neighbor traversal.
-- Real-time graph theoretical metrics: network density, average node degree, and incident connection inspection.
+### 1. Dual Network Operation Modes
+- **Live Probe Mode:** Actively discovers physical Internet paths via ICMP/UDP traceroutes, measures cumulative RTT, and calculates differential link costs ($\Delta RTT$) without bridging over unresponding hops.
+- **Simulation Mode (Offline Viva Sandbox):** Dedicated offline interactive sandbox for viva demonstrations. Load predefined topologies (Campus Backbone, Enterprise WAN, Full Mesh K4), add/remove custom routers and links, tune weights, and execute pathfinding algorithms without internet access.
 
-### 2. Dijkstra's Shortest Path Algorithm
+### 2. Intelligent Router Identification & Subnet Classification
+- **Asynchronous Reverse DNS (PTR):** Resolves PTR hostnames in background worker threads without blocking UI rendering or traceroute execution.
+- **IETF RFC IP Classification:** Automatically categorizes addresses as Private IPv4 (RFC 1918), CGNAT (RFC 6598), Loopback (RFC 1122), Link-Local (RFC 3927), Public Internet IPv4, or IPv6.
+- **Autonomous System (ASN) & ISP Lookup:** Identifies carrier organizations and Autonomous System Numbers for major public networks (Cloudflare, Google, Lumen, Quad9, GitHub, Vercel) while strictly suppressing external lookups for private/internal IPs.
+- **Friendly Display Labels:** Intelligently labels nodes with descriptive names and hostnames, reserving technical IDs for secondary tooltips and internal graph calculations.
+
+### 3. Dijkstra's Shortest Path Algorithm
 - Solves the Single-Source Shortest Path (SSSP) problem with mathematical optimality.
 - Utilizes Java's binary `PriorityQueue` (Min-Heap) for $O((V + E) \log V)$ computational complexity.
 - Visual step-by-step breakdown card displaying individual hop traversals, edge costs, and total path latency.
 
-### 3. Alternative Route Calculation (Yen's Algorithm)
+### 4. Alternative Route Calculation (Yen's Algorithm)
 - Implements Yen's K-Shortest Loopless Paths algorithm to find up to $K$ ranked alternative backup routes.
 - Evaluates spur nodes, root path prefixes, and temporary edge/node banning to mathematically guarantee zero cycles.
 - Ranks routes with relative percentage cost deltas ($+\Delta\%$) compared to the optimal path.
 
-### 4. Live Network Discovery & Dynamic Graph Builder
-- Executes real-time operating system traceroute probes asynchronously via background threads (`Task<T>`).
-- Live hop-by-hop streaming into the UI TableView as each router responds.
-- **Scientific RTT Modeling:** Accurately distinguishes between measured Round-Trip Time (RTT) and estimated link cost ($\Delta RTT$).
-- **Strict Connectivity:** Only connects consecutive responding hops without intermediate timeouts.
-- **1-Click Adoption:** Adopt discovered live topologies directly into the Route Planner for Dijkstra optimization!
-
 ### 5. Interactive Network Topology Visualizer
 - Hardware-accelerated JavaFX `Canvas` with affine transformations for smooth panning and mouse-wheel zooming.
-- Active path highlighting with high-intensity glowing cyan links and pulsing router node rings.
-- Click-to-inspect nodes and connections with a dedicated inspector sidebar panel.
+- Theme-adaptive color rendering for both Dark and Light themes.
+- Active path highlighting with glowing emerald/cyan links and pulsing router node rings.
+- Click-to-inspect nodes and connections with deep IP intelligence, degree count, and neighbor tables.
 
-### 6. Persistent Route History & CSV Exports
+### 6. Modern Linear / Vercel Rebranding & Dual Themes
+- **Dark Theme:** High-contrast, minimal obsidian palette (`#0B0F17`, `#0F172A`, `#111827`) with emerald (`#10B981`) and cyan (`#06B6D4`) accents.
+- **Light Theme:** Ultra-clean paper palette (`#F8FAFC`, `#FFFFFF`, `#0F172A`) with cobalt (`#0284C7`) and emerald accents.
+- Seamless theme switching via topbar button or configuration settings with persistent user preference.
+- 3-tier sidebar organization: **WORKSPACE**, **INSIGHTS**, and **SYSTEM**.
+
+### 7. Persistent Route History & CSV Exports
 - File-based persistence under `~/.cnro/route_history.csv` saving calculations across sessions.
 - Search and filter records dynamically by source, destination, algorithm, or date.
 - Export calculation histories and raw traceroute hop tables to RFC 4180-compliant CSV files.
-
-### 7. Performance Analytics & Bottleneck Link Detector
-- Evaluates minimum, maximum, average RTT, and latency jitter (standard deviation).
-- Automatically identifies the bottleneck connection with the highest latency jump.
-- Generates formal, formatted Network Audit & Path Optimization Reports.
-
-### 8. Custom Network Simulator (Viva Mode)
-- Built-in simulation builder allowing students and examiners to construct custom arbitrary graphs (adding routers and weighted links) to demonstrate graph algorithms live without internet access.
 
 ---
 
@@ -79,7 +76,7 @@ flowchart LR
     SERVICES <--> ALGORITHMS["Dijkstra & Yen's Engine"]
     SERVICES <--> GRAPH["NetworkGraph (Adjacency List)"]
     SERVICES <--> STORAGE["LocalStorage (CSV)"]
-    SERVICES <--> NETWORKING["TracerouteMonitor"]
+    SERVICES <--> NETWORKING["TracerouteMonitor & IpIntelligence"]
 ```
 
 For full architectural diagrams, component responsibilities, and data flows, see [docs/architecture.md](docs/architecture.md).
@@ -99,50 +96,56 @@ cd computer-network-route-optimizer
 ```
 
 ### 2. Run the Application
-The project bundles the Maven Wrapper, eliminating manual Maven setup:
+Using the included Maven wrapper:
 
-```bash
-# Windows
-mvnw.cmd javafx:run
-
-# Linux / macOS
-./mvnw javafx:run
+**Windows:**
+```powershell
+.\mvnw.cmd clean javafx:run
 ```
+
+**macOS / Linux:**
+```bash
+./mvnw clean javafx:run
+```
+
+Or using an installed Maven:
+```bash
+mvn clean javafx:run
+```
+
+### 3. Run Automated Tests
+```bash
+mvn test
+```
+The project includes 43 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, Yen's loopless paths, IP classification, and simulation topology services.
 
 ---
 
-## 🧪 Automated Testing
+## 📁 Repository Structure
 
-CNRO includes a comprehensive automated test suite with **34 unit and integration tests** built on **JUnit 5**:
-
-```bash
-# Run all automated tests
-mvnw.cmd test
+```text
+computer-network-route-optimizer/
+├── pom.xml                                    # Maven configuration & dependencies
+├── mvnw / mvnw.cmd                            # Maven Wrapper scripts
+├── src/
+│   ├── main/
+│   │   ├── java/com/cnro/
+│   │   │   ├── App.java                       # Main application shell & navigation
+│   │   │   ├── algorithms/                    # Dijkstra & Yen's algorithms
+│   │   │   ├── config/                        # Application configuration & persistence
+│   │   │   ├── data/                          # Predefined sample networks
+│   │   │   ├── graph/                         # Adjacency list & dynamic builders
+│   │   │   ├── model/                         # Router, Connection, RouteRecord models
+│   │   │   ├── network/                       # Traceroute, IP classification & PTR resolution
+│   │   │   ├── service/                       # RouteService, SimulationTopologyService, ExportService
+│   │   │   ├── storage/                       # Local CSV persistence
+│   │   │   └── ui/                            # ThemeManager, TopologyCanvas, and 10 feature pages
+│   │   └── resources/css/                     # dashboard.css, theme-dark.css, theme-light.css
+│   └── test/java/com/cnro/                    # 43 JUnit 5 unit and integration tests
+└── docs/                                      # Technical documentation & viva guide
 ```
-
-### Test Coverage Highlights
-| Test Suite | Tests | Description |
-|---|---|---|
-| `NetworkGraphTest` | 11 | Vertex insertion, undirected edges, weight updates, node/edge deletion, density. |
-| `DijkstraTest` | 5 | Direct path, multi-hop path, self-loop cost 0, disconnected graphs, error handling. |
-| `AlternativeRoutesTest` | 6 | 3-path ranking, strict loopless assertion, $K=1$, $K > \text{paths}$, invalid inputs. |
-| `DynamicGraphBuilderTest` | 4 | Responding hops, timed-out hop exclusion, gap handling, estimated weights. |
-| `TracerouteMonitorTest` | 6 | IPv4/hostname validation, injection defense, `<1 ms` and timeout line parsing. |
-| `LocalStorageTest` | 2 | CSV file appending, deserialization, and history purging. |
-
-For detailed test case descriptions, see [docs/testing.md](docs/testing.md).
-
----
-
-## 📚 Complete Project Documentation
-
-- **[System Architecture Guide](docs/architecture.md)** — Architectural design, class interactions, and subsystem diagrams.
-- **[Algorithms & DSA Reference](docs/algorithms.md)** — Mathematical proofs, pseudocode, and time/space complexity analysis of Dijkstra, Yen's, and Adjacency Lists.
-- **[Operations & User Manual](docs/user-guide.md)** — Step-by-step instructions for every page and workflow.
-- **[Testing & Verification Report](docs/testing.md)** — Complete JUnit 5 regression test documentation.
-- **[University Viva Defense Guide](docs/viva-qa.md)** — Comprehensive questions and answers for academic examination and presentation.
 
 ---
 
 ## 📄 License
-This project is open-source and available under the [MIT License](LICENSE).
+This project is licensed under the MIT License. Developed for academic purposes at Salim Habib University.

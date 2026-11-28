@@ -1,0 +1,337 @@
+/* ==========================================================================
+   CNRO — Dark Theme (Obsidian & Emerald Slate)
+   Inspired by modern developer platforms and infrastructure observability tools.
+   ========================================================================== */
+
+.app-root {
+    -fx-background-color: #0B0F17;
+}
+
+.main-area {
+    -fx-background-color: #0B0F17;
+}
+
+.sidebar {
+    -fx-background-color: #0F172A;
+    -fx-border-color: transparent #1E293B transparent transparent;
+}
+
+.brand-mark {
+    -fx-text-fill: #10B981;
+}
+
+.brand-caption {
+    -fx-text-fill: #64748B;
+}
+
+.sidebar-section-label {
+    -fx-text-fill: #64748B;
+}
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #94A3B8;
+}
+
+.nav-button:hover {
+    -fx-background-color: #1E293B;
+    -fx-text-fill: #F8FAFC;
+}
+
+.nav-button-active {
+    -fx-background-color: #132E27;
+    -fx-border-color: #10B981;
+    -fx-border-width: 0 0 0 3;
+    -fx-text-fill: #10B981;
+}
+
+.nav-glyph {
+    -fx-text-fill: #10B981;
+}
+
+.sidebar-status-card {
+    -fx-background-color: #131D33;
+    -fx-border-color: #1E293B;
+}
+
+.status-dot {
+    -fx-background-color: #10B981;
+}
+
+.sidebar-status-card .label {
+    -fx-text-fill: #CBD5E1;
+}
+
+.sidebar-status-hint {
+    -fx-text-fill: #64748B !important;
+}
+
+/* Topbar */
+.topbar {
+    -fx-background-color: #0F172A;
+    -fx-border-color: transparent transparent #1E293B transparent;
+}
+
+.topbar-title {
+    -fx-text-fill: #F8FAFC;
+}
+
+.topbar-subtitle {
+    -fx-text-fill: #64748B;
+}
+
+.topbar-status {
+    -fx-background-color: #06281E;
+    -fx-border-color: #047857;
+}
+
+.topbar-status .label {
+    -fx-text-fill: #34D399;
+}
+
+.environment-pill, .view-badge, .algorithm-pill {
+    -fx-background-color: #1E293B;
+    -fx-text-fill: #94A3B8;
+    -fx-border-color: #334155;
+}
+
+.environment-pill-sim {
+    -fx-background-color: #06281E;
+    -fx-text-fill: #10B981;
+    -fx-border-color: #047857;
+}
+
+.environment-pill-live {
+    -fx-background-color: #082F3B;
+    -fx-text-fill: #06B6D4;
+    -fx-border-color: #0891B2;
+}
+
+/* Page containers */
+.dashboard-scroll, .dashboard-scroll > .viewport, .dashboard-content {
+    -fx-background-color: #0B0F17;
+}
+
+.eyebrow {
+    -fx-text-fill: #10B981;
+}
+
+.page-heading {
+    -fx-text-fill: #F8FAFC;
+}
+
+.page-description {
+    -fx-text-fill: #94A3B8;
+}
+
+/* Surface Cards */
+.surface-panel {
+    -fx-background-color: #111827;
+    -fx-border-color: #1F2937;
+}
+
+.metric-card {
+    -fx-background-color: #111827;
+    -fx-border-color: #1F2937;
+}
+
+.metric-index {
+    -fx-text-fill: #4B5563;
+}
+
+.metric-glyph {
+    -fx-text-fill: #10B981;
+}
+
+.metric-label {
+    -fx-text-fill: #9CA3AF;
+}
+
+.metric-value {
+    -fx-text-fill: #F9FAFB;
+}
+
+.metric-detail {
+    -fx-text-fill: #6B7280;
+}
+
+.panel-heading {
+    -fx-text-fill: #F9FAFB;
+}
+
+.panel-subtitle {
+    -fx-text-fill: #9CA3AF;
+}
+
+.topology-frame {
+    -fx-background-color: #0B0F17;
+    -fx-border-color: #1F2937;
+}
+
+.legend-label {
+    -fx-text-fill: #9CA3AF;
+}
+
+.health-card {
+    -fx-background-color: #06281E;
+    -fx-border-color: #047857;
+}
+
+.mini-label {
+    -fx-text-fill: #9CA3AF;
+}
+
+.healthy-pill {
+    -fx-text-fill: #34D399;
+    -fx-background-color: #064E3B;
+}
+
+.health-value {
+    -fx-text-fill: #34D399;
+}
+
+.selected-route-card {
+    -fx-background-color: #141E33;
+    -fx-border-color: #1E3A5F;
+}
+
+.selected-route-value {
+    -fx-text-fill: #38BDF8;
+}
+
+.selected-metric {
+    -fx-text-fill: #F8FAFC;
+}
+
+/* Controls */
+.field-label {
+    -fx-text-fill: #9CA3AF;
+}
+
+.router-selector, .text-field {
+    -fx-background-color: #0B0F17;
+    -fx-border-color: #374151;
+    -fx-text-fill: #F9FAFB;
+}
+
+.router-selector:hover, .text-field:hover, .router-selector:focused, .text-field:focused {
+    -fx-border-color: #10B981;
+}
+
+.router-selector .list-cell {
+    -fx-text-fill: #F9FAFB;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #111827;
+    -fx-border-color: #374151;
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: #111827;
+    -fx-text-fill: #F9FAFB;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: #1F2937;
+    -fx-text-fill: #10B981;
+}
+
+.planner-arrow {
+    -fx-text-fill: #10B981;
+}
+
+.calculate-button {
+    -fx-background-color: #10B981;
+    -fx-text-fill: #06281E;
+}
+
+.calculate-button:hover {
+    -fx-background-color: #34D399;
+}
+
+.calculate-button:disabled {
+    -fx-background-color: #1F2937;
+    -fx-text-fill: #4B5563;
+}
+
+.button-secondary {
+    -fx-background-color: #1F2937;
+    -fx-text-fill: #E5E7EB;
+    -fx-border-color: #374151;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+
+.button-secondary:hover {
+    -fx-background-color: #374151;
+}
+
+.route-summary {
+    -fx-background-color: #0B0F17;
+    -fx-border-color: #1F2937;
+    -fx-text-fill: #CBD5E1;
+}
+
+.detail-key {
+    -fx-text-fill: #9CA3AF;
+}
+
+.detail-value {
+    -fx-text-fill: #F3F4F6;
+}
+
+/* Tables */
+.table-view {
+    -fx-background-color: #0B0F17;
+    -fx-control-inner-background: #0B0F17;
+    -fx-control-inner-background-alt: #111827;
+    -fx-table-cell-border-color: #1F2937;
+    -fx-table-header-border-color: #1F2937;
+    -fx-border-color: #1F2937;
+}
+
+.table-view .column-header-background, .table-view .column-header, .table-view .filler {
+    -fx-background-color: #111827;
+    -fx-border-color: #1F2937;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #10B981;
+}
+
+.table-view .table-cell {
+    -fx-text-fill: #E5E7EB;
+    -fx-border-color: transparent transparent #1F2937 transparent;
+}
+
+.table-row-cell {
+    -fx-background-color: #0B0F17;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: #111827;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #132E27;
+}
+
+.table-row-cell:selected .table-cell {
+    -fx-text-fill: #34D399;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: #6B7280;
+}
+
+/* Accordion */
+.accordion .titled-pane > .title {
+    -fx-background-color: #111827;
+    -fx-border-color: #1F2937;
+}
+
+.accordion .titled-pane:expanded > .title {
+    -fx-background-color: #142E24;
+    -fx-border-color: #10B981;
+}

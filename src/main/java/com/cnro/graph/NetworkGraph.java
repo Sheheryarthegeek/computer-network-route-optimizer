@@ -96,6 +96,15 @@ public class NetworkGraph {
     /**
      * Checks if a connection exists between two routers.
      */
+    public boolean hasRouter(String routerId) {
+        return routers.containsKey(routerId);
+    }
+
+    public int getDegree(String routerId) {
+        List<Connection> conns = adjacencyList.get(routerId);
+        return conns != null ? conns.size() : 0;
+    }
+
     public boolean hasConnection(String routerA, String routerB) {
         if (!routers.containsKey(routerA) || !routers.containsKey(routerB)) {
             return false;

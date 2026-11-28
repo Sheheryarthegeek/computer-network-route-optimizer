@@ -1,24 +1,21 @@
 package com.cnro.ui.pages;
 
 import com.cnro.config.AppConfig;
-import com.cnro.data.SampleNetwork;
-import com.cnro.graph.NetworkGraph;
-import com.cnro.model.Router;
 import com.cnro.service.RouteService;
 import com.cnro.storage.LocalStorage;
+import com.cnro.ui.ThemeManager;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 /**
- * Configuration Page and Custom Network Simulation Builder.
- * Enables live custom graph construction for university viva demonstrations.
+ * System Configuration Page.
+ * Manages theme preference, network probing timeouts, and local cache controls.
  */
 public class ConfigurationPage extends VBox {
 
@@ -26,17 +23,10 @@ public class ConfigurationPage extends VBox {
     private final LocalStorage localStorage;
     private final AppConfig appConfig;
 
+    private final ComboBox<String> themeCombo = new ComboBox<>();
     private final TextField defaultTargetField = new TextField();
     private final TextField maxHopsField = new TextField();
     private final TextField timeoutField = new TextField();
-
-    // Custom network builder fields
-    private final TextField newRouterIdField = new TextField();
-    private final TextField newRouterNameField = new TextField();
-
-    private final TextField linkSourceField = new TextField();
-    private final TextField linkDestField = new TextField();
-    private final TextField linkWeightField = new TextField();
 
     private final Label feedbackLabel = new Label();
 
@@ -55,26 +45,58 @@ public class ConfigurationPage extends VBox {
 
     private void buildUI() {
         VBox heading = new VBox(5);
-        Label eyebrow = new Label("SYSTEM / CONFIGURATION & SIMULATION BUILDER");
+        Label eyebrow = new Label("SYSTEM / PREFERENCES & TUNING");
         eyebrow.getStyleClass().add("eyebrow");
-        Label title = new Label("System Settings & Custom Topology Simulator");
+        Label title = new Label("System Configuration");
         title.getStyleClass().add("page-heading");
-        Label sub = new Label("Tune network probing parameters or build custom arbitrary network topologies for exam demonstrations.");
+        Label sub = new Label("Adjust application appearance, default network probing parameters, and local data persistence.");
         sub.getStyleClass().add("page-description");
         heading.getChildren().addAll(eyebrow, title, sub);
 
-        feedbackLabel.setStyle("-fx-text-fill: #35D7F2; -fx-font-size: 11px;");
+        feedbackLabel.setStyle("-fx-text-fill: #10B981; -fx-font-size: 11px;");
 
-        // Section 1: Probe Parameters
+        // Section 1: Appearance & Theme
+        VBox themeSettings = buildThemeSettingsCard();
+
+        // Section 2: Probe Parameters
         VBox probeSettings = buildProbeSettingsCard();
-
-        // Section 2: Custom Network Builder Simulator
-        VBox simulator = buildSimulatorCard();
 
         // Section 3: Storage & Cache
         VBox storageCard = buildStorageCard();
 
-        getChildren().addAll(heading, feedbackLabel, probeSettings, simulator, storageCard);
+        getChildren().addAll(heading, feedbackLabel, themeSettings, probeSettings, storageCard);
+    }
+
+    private VBox buildThemeSettingsCard() {
+        VBox card = new VBox(14);
+        card.getStyleClass().add("surface-panel");
+        card.setPadding(new Insets(18));
+
+        Label t = new Label("Appearance & Theme");
+        t.getStyleClass().add("panel-heading");
+        Label sub = new Label("Switch between Dark (Obsidian / Slate / Emerald) and Light (Vercel Clean / Paper / Slate) aesthetics.");
+        sub.getStyleClass().add("panel-subtitle");
+
+        themeCombo.getStyleClass().add("router-selector");
+        themeCombo.getItems().addAll("Dark Theme (Obsidian & Emerald)", "Light Theme (Paper & Cobalt)");
+        themeCombo.setValue(ThemeManager.isDark() ? "Dark Theme (Obsidian & Emerald)" : "Light Theme (Paper & Cobalt)");
+
+        Button applyThemeBtn = new Button("Apply Theme  🎨");
+        applyThemeBtn.getStyleClass().add("calculate-button");
+        applyThemeBtn.setOnAction(e -> {
+            boolean dark = themeCombo.getValue().contains("Dark");
+            ThemeManager.setTheme(dark ? ThemeManager.Theme.DARK : ThemeManager.Theme.LIGHT);
+            feedbackLabel.setText("Theme updated to " + (dark ? "Dark" : "Light") + " mode.");
+        });
+
+        HBox row = new HBox(14,
+                new VBox(4, fieldLabel("ACTIVE THEME"), themeCombo),
+                applyThemeBtn
+        );
+        row.setAlignment(Pos.BOTTOM_LEFT);
+
+        card.getChildren().addAll(t, sub, row);
+        return card;
     }
 
     private VBox buildProbeSettingsCard() {
@@ -110,154 +132,26 @@ public class ConfigurationPage extends VBox {
         return card;
     }
 
-    private VBox buildSimulatorCard() {
+    private VBox buildStorageCard() {
         VBox card = new VBox(14);
         card.getStyleClass().add("surface-panel");
         card.setPadding(new Insets(18));
 
-        Label t = new Label("Custom Network Simulation Builder (Viva Mode)");
-        t.getStyleClass().add("panel-heading");
-        Label sub = new Label("Add custom routers and weighted links interactively to test graph algorithms on any topology without internet access.");
-        sub.getStyleClass().add("panel-subtitle");
-
-        // 1. Add Router
-        newRouterIdField.setPromptText("e.g. R6");
-        newRouterIdField.getStyleClass().add("router-selector");
-        newRouterIdField.setPrefWidth(110);
-
-        newRouterNameField.setPromptText("e.g. Core Router 6");
-        newRouterNameField.getStyleClass().add("router-selector");
-        newRouterNameField.setPrefWidth(160);
-
-        Button addRouterBtn = new Button("Add Router  ＋");
-        addRouterBtn.getStyleClass().add("calculate-button");
-        addRouterBtn.setOnAction(e -> addCustomRouter());
-
-        HBox routerRow = new HBox(12,
-                new VBox(4, fieldLabel("ROUTER ID"), newRouterIdField),
-                new VBox(4, fieldLabel("NAME (OPTIONAL)"), newRouterNameField),
-                addRouterBtn
-        );
-        routerRow.setAlignment(Pos.BOTTOM_LEFT);
-
-        // 2. Add Link
-        linkSourceField.setPromptText("e.g. R1");
-        linkSourceField.getStyleClass().add("router-selector");
-        linkSourceField.setPrefWidth(90);
-
-        linkDestField.setPromptText("e.g. R6");
-        linkDestField.getStyleClass().add("router-selector");
-        linkDestField.setPrefWidth(90);
-
-        linkWeightField.setPromptText("e.g. 14.5");
-        linkWeightField.getStyleClass().add("router-selector");
-        linkWeightField.setPrefWidth(110);
-
-        Button addLinkBtn = new Button("Connect Link  ⟷");
-        addLinkBtn.getStyleClass().add("calculate-button");
-        addLinkBtn.setOnAction(e -> addCustomLink());
-
-        HBox linkRow = new HBox(12,
-                new VBox(4, fieldLabel("SOURCE"), linkSourceField),
-                new VBox(4, fieldLabel("DESTINATION"), linkDestField),
-                new VBox(4, fieldLabel("WEIGHT / LATENCY"), linkWeightField),
-                addLinkBtn
-        );
-        linkRow.setAlignment(Pos.BOTTOM_LEFT);
-
-        // Action Reset Buttons
-        Button resetSampleBtn = new Button("Restore 5-Router Sample Network  ⟲");
-        resetSampleBtn.getStyleClass().add("calculate-button");
-        resetSampleBtn.setOnAction(e -> {
-            routeService.setGraph(SampleNetwork.createNetwork(), "Sample Network (5 Nodes)");
-            feedbackLabel.setText("Restored standard sample network (R1..R5, 7 links).");
-        });
-
-        Button clearAllBtn = new Button("Clear Active Topology  🗑");
-        clearAllBtn.getStyleClass().add("calculate-button");
-        clearAllBtn.setOnAction(e -> {
-            routeService.setGraph(new NetworkGraph(), "Empty Topology");
-            feedbackLabel.setText("Active graph cleared. Ready for manual building.");
-        });
-
-        HBox resetRow = new HBox(12, resetSampleBtn, clearAllBtn);
-
-        card.getChildren().addAll(t, sub, routerRow, linkRow, resetRow);
-        return card;
-    }
-
-    private VBox buildStorageCard() {
-        VBox card = new VBox(12);
-        card.getStyleClass().add("surface-panel");
-        card.setPadding(new Insets(18));
-
-        Label t = new Label("Local Storage & Cache Manager");
+        Label t = new Label("Persistence & History Cache");
         t.getStyleClass().add("panel-heading");
 
-        Label pathLabel = new Label("Storage Directory: " + localStorage.getStorageDirectory().toAbsolutePath());
-        pathLabel.setStyle("-fx-text-fill: #8192AA; -fx-font-family: 'Consolas', monospace; -fx-font-size: 11px;");
+        Label pathLabel = new Label("History storage path: ~/.cnro/route_history.csv");
+        pathLabel.setStyle("-fx-font-family: monospace; -fx-text-fill: #8192AA; -fx-font-size: 11.5px;");
 
-        Button purgeBtn = new Button("Purge History Cache");
-        purgeBtn.getStyleClass().add("calculate-button");
-        purgeBtn.setOnAction(e -> {
+        Button clearHistoryBtn = new Button("Clear Route History Cache  🗑");
+        clearHistoryBtn.getStyleClass().add("calculate-button");
+        clearHistoryBtn.setOnAction(e -> {
             localStorage.clearHistory();
-            feedbackLabel.setText("Local history cache purged.");
+            feedbackLabel.setText("Route history cache cleared successfully.");
         });
 
-        card.getChildren().addAll(t, pathLabel, purgeBtn);
+        card.getChildren().addAll(t, pathLabel, clearHistoryBtn);
         return card;
-    }
-
-    private void addCustomRouter() {
-        String id = newRouterIdField.getText().trim();
-        String name = newRouterNameField.getText().trim();
-        if (id.isEmpty()) {
-            feedbackLabel.setText("Router ID cannot be empty.");
-            return;
-        }
-
-        try {
-            NetworkGraph current = routeService.getActiveGraph();
-            if (current == null) {
-                current = new NetworkGraph();
-            }
-            current.addRouter(new Router(id, name.isEmpty() ? id : name));
-            routeService.setGraph(current, "Custom Topology");
-            newRouterIdField.clear();
-            newRouterNameField.clear();
-            feedbackLabel.setText("Router " + id + " added to active topology.");
-        } catch (Exception ex) {
-            feedbackLabel.setText("Error adding router: " + ex.getMessage());
-        }
-    }
-
-    private void addCustomLink() {
-        String s = linkSourceField.getText().trim();
-        String d = linkDestField.getText().trim();
-        String wStr = linkWeightField.getText().trim();
-
-        if (s.isEmpty() || d.isEmpty() || wStr.isEmpty()) {
-            feedbackLabel.setText("Source, destination, and weight are required.");
-            return;
-        }
-
-        try {
-            double weight = Double.parseDouble(wStr);
-            NetworkGraph current = routeService.getActiveGraph();
-            if (current == null) {
-                feedbackLabel.setText("Active graph does not exist.");
-                return;
-            }
-
-            current.addConnection(s, d, weight);
-            routeService.setGraph(current, "Custom Topology");
-            linkWeightField.clear();
-            feedbackLabel.setText("Connection " + s + " <---> " + d + " (Weight: " + weight + ") established.");
-        } catch (NumberFormatException ex) {
-            feedbackLabel.setText("Weight must be a valid positive number.");
-        } catch (Exception ex) {
-            feedbackLabel.setText("Error connecting link: " + ex.getMessage());
-        }
     }
 
     private void loadConfigValues() {
@@ -268,18 +162,28 @@ public class ConfigurationPage extends VBox {
 
     private void saveConfigValues() {
         try {
-            appConfig.setDefaultTarget(defaultTargetField.getText().trim());
-            appConfig.setMaxHops(Integer.parseInt(maxHopsField.getText().trim()));
-            appConfig.setTimeoutMs(Integer.parseInt(timeoutField.getText().trim()));
+            String target = defaultTargetField.getText().trim();
+            int hops = Integer.parseInt(maxHopsField.getText().trim());
+            int timeout = Integer.parseInt(timeoutField.getText().trim());
+
+            if (target.isEmpty() || hops <= 0 || timeout <= 0) {
+                feedbackLabel.setText("Please provide valid positive values.");
+                return;
+            }
+
+            appConfig.setDefaultTarget(target);
+            appConfig.setMaxHops(hops);
+            appConfig.setTimeoutMs(timeout);
             appConfig.saveSettings();
-            feedbackLabel.setText("Configuration saved successfully.");
-        } catch (Exception ex) {
-            feedbackLabel.setText("Invalid setting value: " + ex.getMessage());
+
+            feedbackLabel.setText("Probing configuration saved successfully!");
+        } catch (NumberFormatException ex) {
+            feedbackLabel.setText("Error: Hops and Timeout must be integers.");
         }
     }
 
-    private Label fieldLabel(String t) {
-        Label l = new Label(t);
+    private Label fieldLabel(String text) {
+        Label l = new Label(text);
         l.getStyleClass().add("field-label");
         return l;
     }

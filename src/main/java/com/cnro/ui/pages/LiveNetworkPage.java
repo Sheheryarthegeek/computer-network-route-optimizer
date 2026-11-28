@@ -3,10 +3,13 @@ package com.cnro.ui.pages;
 import com.cnro.graph.DynamicGraphBuilder;
 import com.cnro.graph.NetworkGraph;
 import com.cnro.model.Connection;
+import com.cnro.network.IpIntelligence;
+import com.cnro.network.IpIntelligenceService;
 import com.cnro.network.NetworkMeasurement;
 import com.cnro.network.TracerouteMonitor;
 import com.cnro.service.ExportService;
 import com.cnro.service.RouteService;
+import com.cnro.ui.ThemeManager;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.concurrent.Task;
@@ -29,10 +32,13 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Live Network Monitoring and Traceroute Discovery page.
- * Streams intermediate router hops in real-time and constructs dynamic topologies.
+ * Streams intermediate router hops in real-time, enriches hops with asynchronous PTR/DNS intelligence,
+ * and constructs dynamic topologies with distinction between cumulative RTT and delta link metrics.
  */
 public class LiveNetworkPage extends VBox {
 
@@ -40,6 +46,7 @@ public class LiveNetworkPage extends VBox {
     private final TracerouteMonitor tracerouteMonitor = new TracerouteMonitor();
     private final DynamicGraphBuilder graphBuilder = new DynamicGraphBuilder();
     private final ExportService exportService = new ExportService();
+    private final IpIntelligenceService ipIntelService = new IpIntelligenceService();
 
     private final TextField targetField = new TextField("1.1.1.1");
     private final ComboBox<String> presetCombo = new ComboBox<>();
@@ -64,12 +71,8 @@ public class LiveNetworkPage extends VBox {
 
     private NetworkGraph discoveredGraph;
     private final List<NetworkMeasurement.Hop> currentHops = new ArrayList<>();
+    private final Map<Integer, IpIntelligence> hopIntelligence = new ConcurrentHashMap<>();
     private NetworkMeasurement lastMeasurement;
-
-    private static final Color CYAN = Color.web("#35D7F2");
-    private static final Color MUTED = Color.web("#8192AA");
-    private static final Color EDGE = Color.web("#26384F");
-    private static final Color TIMEOUT_COLOR = Color.web("#F6AD55");
 
     public LiveNetworkPage(RouteService routeService) {
         this.routeService = routeService;
@@ -78,17 +81,25 @@ public class LiveNetworkPage extends VBox {
         getStyleClass().add("dashboard-content");
 
         buildUI();
+        ThemeManager.addThemeListener(theme -> drawTopology());
     }
 
     private void buildUI() {
-        VBox heading = new VBox(5);
-        Label eyebrow = new Label("NETWORK DISCOVERY / ACTIVE PROBING");
-        eyebrow.getStyleClass().add("eyebrow");
+        VBox heading = new VBox(6);
+        HBox titleRow = new HBox(12);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+
         Label title = new Label("Live Network Monitoring");
         title.getStyleClass().add("page-heading");
-        Label sub = new Label("Probe actual computer network routes, measure hop-by-hop latency, and construct dynamic graphs from live measurements.");
+
+        Label badge = new Label("LIVE PROBE MODE · ACTIVE");
+        badge.setStyle("-fx-background-color: rgba(6, 182, 212, 0.15); -fx-text-fill: #06B6D4; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 11px;");
+
+        titleRow.getChildren().addAll(title, badge);
+
+        Label sub = new Label("Execute actual ICMP/UDP traceroute probes, resolve PTR hostnames asynchronously, classify IP subnets, and observe real-world Internet hops.");
         sub.getStyleClass().add("page-description");
-        heading.getChildren().addAll(eyebrow, title, sub);
+        heading.getChildren().addAll(titleRow, sub);
 
         // Controls bar
         VBox controlsCard = buildControlsBar();
@@ -119,7 +130,7 @@ public class LiveNetworkPage extends VBox {
                 "1.1.1.1 (Cloudflare DNS)",
                 "8.8.8.8 (Google DNS)",
                 "9.9.9.9 (Quad9 DNS)",
-                "salimhabib.edu.pk (University)",
+                "salimhabib.edu.pk (Salim Habib University)",
                 "github.com (GitHub)"
         );
         presetCombo.setPromptText("Choose Preset...");
@@ -172,13 +183,12 @@ public class LiveNetworkPage extends VBox {
     }
 
     private HBox buildMetricsRow() {
-        HBox row = new HBox(15,
+        return new HBox(15,
                 metricCard("OBSERVED ROUTERS", routerCountLabel),
                 metricCard("VALID CONNECTIONS", connectionCountLabel),
                 metricCard("AVERAGE LATENCY", avgLatencyLabel),
                 metricCard("LAST PROBE TIME", timestampLabel)
         );
-        return row;
     }
 
     private VBox metricCard(String title, Label val) {
@@ -199,7 +209,7 @@ public class LiveNetworkPage extends VBox {
         panel.getStyleClass().add("surface-panel");
         panel.setPadding(new Insets(18));
 
-        Label t = new Label("Discovered Network Hop Topology");
+        Label t = new Label("Discovered Network Hop Topology (Measured Sequential Route)");
         t.getStyleClass().add("panel-heading");
 
         StackPane frame = new StackPane(canvas);
@@ -224,29 +234,59 @@ public class LiveNetworkPage extends VBox {
         panel.getStyleClass().add("surface-panel");
         panel.setPadding(new Insets(18));
 
-        Label title = new Label("Discovered Hop Sequence Data");
+        Label title = new Label("Discovered Hop Sequence Data & IP Intelligence");
         title.getStyleClass().add("panel-heading");
 
         TableColumn<NetworkMeasurement.Hop, String> hopCol = new TableColumn<>("HOP");
         hopCol.setCellValueFactory(d -> new ReadOnlyStringWrapper(String.valueOf(d.getValue().getHopNumber())));
-        hopCol.setPrefWidth(70);
+        hopCol.setPrefWidth(55);
 
         TableColumn<NetworkMeasurement.Hop, String> ipCol = new TableColumn<>("IP ADDRESS");
         ipCol.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().getIpAddress()));
-        ipCol.setPrefWidth(240);
+        ipCol.setPrefWidth(140);
 
-        TableColumn<NetworkMeasurement.Hop, String> latencyCol = new TableColumn<>("MEASURED RTT (MS)");
+        TableColumn<NetworkMeasurement.Hop, String> hostCol = new TableColumn<>("RESOLVED HOSTNAME / PTR");
+        hostCol.setCellValueFactory(d -> {
+            IpIntelligence intel = hopIntelligence.get(d.getValue().getHopNumber());
+            if (intel != null && intel.getResolvedHostname() != null) {
+                return new ReadOnlyStringWrapper(intel.getResolvedHostname());
+            }
+            return new ReadOnlyStringWrapper(d.getValue().hasResponded() ? "Resolving / Unassigned" : "—");
+        });
+        hostCol.setPrefWidth(220);
+
+        TableColumn<NetworkMeasurement.Hop, String> classCol = new TableColumn<>("CLASSIFICATION");
+        classCol.setCellValueFactory(d -> {
+            IpIntelligence intel = hopIntelligence.get(d.getValue().getHopNumber());
+            if (intel != null) {
+                return new ReadOnlyStringWrapper(intel.getClassification().getDisplayName());
+            }
+            return new ReadOnlyStringWrapper("—");
+        });
+        classCol.setPrefWidth(130);
+
+        TableColumn<NetworkMeasurement.Hop, String> orgCol = new TableColumn<>("ORGANIZATION / ASN");
+        orgCol.setCellValueFactory(d -> {
+            IpIntelligence intel = hopIntelligence.get(d.getValue().getHopNumber());
+            if (intel != null && intel.getOrganization() != null) {
+                return new ReadOnlyStringWrapper(intel.getOrganization());
+            }
+            return new ReadOnlyStringWrapper("—");
+        });
+        orgCol.setPrefWidth(180);
+
+        TableColumn<NetworkMeasurement.Hop, String> latencyCol = new TableColumn<>("CUMULATIVE RTT");
         latencyCol.setCellValueFactory(d -> {
             double ms = d.getValue().getLatencyMs();
             return new ReadOnlyStringWrapper(d.getValue().hasResponded() && ms >= 0 ? String.format("%.2f ms", ms) : "—");
         });
-        latencyCol.setPrefWidth(180);
+        latencyCol.setPrefWidth(110);
 
         TableColumn<NetworkMeasurement.Hop, String> statusCol = new TableColumn<>("STATUS");
         statusCol.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().hasResponded() ? "RESPONDED" : "REQUEST TIMED OUT"));
-        statusCol.setPrefWidth(180);
+        statusCol.setPrefWidth(130);
 
-        hopTable.getColumns().setAll(hopCol, ipCol, latencyCol, statusCol);
+        hopTable.getColumns().setAll(hopCol, ipCol, hostCol, classCol, orgCol, latencyCol, statusCol);
         hopTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
         hopTable.setPlaceholder(new Label("No traceroute run yet. Enter a destination and click Run Traceroute."));
         hopTable.setPrefHeight(260);
@@ -280,6 +320,7 @@ public class LiveNetworkPage extends VBox {
         progressBar.setProgress(ProgressBar.INDETERMINATE_PROGRESS);
 
         currentHops.clear();
+        hopIntelligence.clear();
         hopTable.getItems().clear();
         statusLabel.setText("Probing network route to " + target + " in real-time...");
 
@@ -293,6 +334,16 @@ public class LiveNetworkPage extends VBox {
                     Platform.runLater(() -> {
                         currentHops.add(hop);
                         hopTable.getItems().add(hop);
+
+                        // Asynchronously resolve PTR and IP Intelligence
+                        if (hop.hasResponded()) {
+                            ipIntelService.resolveAsync(hop.getIpAddress(), hop.getHopNumber(), intel -> Platform.runLater(() -> {
+                                hopIntelligence.put(hop.getHopNumber(), intel);
+                                hopTable.refresh();
+                                drawTopology();
+                            }));
+                        }
+
                         discoveredGraph = graphBuilder.build(currentHops);
                         routerCountLabel.setText(String.valueOf(discoveredGraph.getRouterCount()));
                         connectionCountLabel.setText(String.valueOf(discoveredGraph.getConnectionCount()));
@@ -370,7 +421,7 @@ public class LiveNetworkPage extends VBox {
             return;
         }
 
-        routeService.setGraph(discoveredGraph, "Live Traceroute (" + targetField.getText().trim() + ")");
+        routeService.setActiveGraph(discoveredGraph, "Live Traceroute (" + targetField.getText().trim() + ")", RouteService.NetworkMode.LIVE_PROBE);
         statusLabel.setText("Discovered topology adopted into Route Planner! You can now calculate routes across live hops.");
     }
 
@@ -399,12 +450,20 @@ public class LiveNetworkPage extends VBox {
         double h = canvas.getHeight();
         if (w <= 0 || h <= 0) return;
 
+        boolean isDark = ThemeManager.isDark();
+        Color bg = isDark ? Color.web("#0B0F17") : Color.web("#F8FAFC");
+        Color edgeColor = isDark ? Color.web("#26384F") : Color.web("#CBD5E1");
+        Color textColor = isDark ? Color.web("#F8FAFC") : Color.web("#0F172A");
+        Color muted = isDark ? Color.web("#8192AA") : Color.web("#64748B");
+        Color cyanAccent = Color.web("#06B6D4");
+        Color timeoutColor = Color.web("#F59E0B");
+
         gc.clearRect(0, 0, w, h);
-        gc.setFill(Color.web("#0B1424"));
+        gc.setFill(bg);
         gc.fillRoundRect(0, 0, w, h, 14, 14);
 
         if (currentHops.isEmpty()) {
-            gc.setFill(MUTED);
+            gc.setFill(muted);
             gc.setFont(Font.font("Segoe UI", 13));
             gc.fillText("Initiate a traceroute probe to observe live router hops and interconnections.", 30, h / 2.0);
             return;
@@ -415,24 +474,24 @@ public class LiveNetworkPage extends VBox {
         double y = h / 2.0;
 
         for (int i = 0; i < count; i++) {
-            x[i] = count == 1 ? w / 2.0 : (45 + i * (w - 90) / (count - 1));
+            x[i] = count == 1 ? w / 2.0 : (50 + i * (w - 100) / Math.max(1, count - 1));
         }
 
-        // Draw connections for valid consecutive hops
+        // Draw connections for valid consecutive responding hops
         if (discoveredGraph != null) {
             for (Connection conn : discoveredGraph.getAllConnections()) {
                 int idxA = findHopIndex(conn.getSource().getName());
                 int idxB = findHopIndex(conn.getDestination().getName());
                 if (idxA >= 0 && idxB >= 0) {
-                    gc.setStroke(EDGE);
+                    gc.setStroke(edgeColor);
                     gc.setLineWidth(3);
                     gc.strokeLine(x[idxA], y, x[idxB], y);
 
                     // Weight label
                     double mx = (x[idxA] + x[idxB]) / 2.0;
-                    gc.setFill(CYAN);
+                    gc.setFill(cyanAccent);
                     gc.setFont(Font.font("Segoe UI", 9.5));
-                    gc.fillText(String.format("%.1f ms", conn.getWeight()), mx - 18, y - 24);
+                    gc.fillText(String.format("Δ %.1f ms", conn.getWeight()), mx - 20, y - 24);
                 }
             }
         }
@@ -442,22 +501,32 @@ public class LiveNetworkPage extends VBox {
             NetworkMeasurement.Hop hop = currentHops.get(i);
             boolean ok = hop.hasResponded();
 
-            gc.setFill(ok ? Color.web("#123D50") : Color.web("#262E3B"));
+            gc.setFill(ok ? (isDark ? Color.web("#123D50") : Color.web("#E0F2FE")) : (isDark ? Color.web("#262E3B") : Color.web("#F1F5F9")));
             gc.fillOval(x[i] - 18, y - 18, 36, 36);
 
-            gc.setStroke(ok ? CYAN : TIMEOUT_COLOR);
+            gc.setStroke(ok ? cyanAccent : timeoutColor);
             gc.setLineWidth(1.8);
             gc.strokeOval(x[i] - 18, y - 18, 36, 36);
 
-            gc.setFill(Color.WHITE);
+            gc.setFill(textColor);
             gc.setFont(Font.font("Segoe UI", 10.5));
             gc.fillText("H" + hop.getHopNumber(), x[i] - 10, y + 4);
 
-            // IP label
-            gc.setFill(ok ? Color.web("#DCEAF5") : TIMEOUT_COLOR);
+            // Subtitle label: Display PTR hostname if available, else IP
+            IpIntelligence intel = hopIntelligence.get(hop.getHopNumber());
+            String label;
+            if (!ok) {
+                label = "TIMEOUT *";
+            } else if (intel != null && intel.getResolvedHostname() != null) {
+                label = intel.getResolvedHostname();
+                if (label.length() > 14) label = label.substring(0, 12) + "…";
+            } else {
+                label = hop.getIpAddress();
+            }
+
+            gc.setFill(ok ? textColor : timeoutColor);
             gc.setFont(Font.font("Segoe UI", 8.5));
-            String label = ok ? hop.getIpAddress() : "TIMEOUT";
-            gc.fillText(label, x[i] - (label.length() * 2.2), y + 34);
+            gc.fillText(label, x[i] - (label.length() * 2.3), y + 34);
         }
     }
 
@@ -466,7 +535,7 @@ public class LiveNetworkPage extends VBox {
             NetworkMeasurement.Hop h = currentHops.get(i);
             if (h.hasResponded()) {
                 String candidate = "Hop " + h.getHopNumber() + " (" + h.getIpAddress() + ")";
-                if (candidate.equals(targetName) || h.getIpAddress().equals(targetName)) {
+                if (candidate.equals(targetName) || h.getIpAddress().equals(targetName) || targetName.contains(h.getIpAddress())) {
                     return i;
                 }
             }

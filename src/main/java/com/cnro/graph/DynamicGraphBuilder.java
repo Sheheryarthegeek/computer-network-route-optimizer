@@ -1,6 +1,8 @@
 package com.cnro.graph;
 
 import com.cnro.model.Router;
+import com.cnro.network.IpIntelligence;
+import com.cnro.network.IpIntelligenceService;
 import com.cnro.network.NetworkMeasurement;
 
 import java.util.HashMap;
@@ -16,11 +18,21 @@ import java.util.Map;
  */
 public class DynamicGraphBuilder {
 
+    private final IpIntelligenceService intelligenceService;
+
+    public DynamicGraphBuilder() {
+        this(new IpIntelligenceService());
+    }
+
+    public DynamicGraphBuilder(IpIntelligenceService intelligenceService) {
+        this.intelligenceService = intelligenceService;
+    }
+
     /**
-     * Builds a NetworkGraph connecting consecutive responding hops.
+     * Builds a NetworkGraph connecting strictly consecutive responding hops.
      *
      * @param hops Discovered hop measurements from a traceroute probe.
-     * @return Generated NetworkGraph topology.
+     * @return Generated live NetworkGraph topology.
      */
     public NetworkGraph build(List<NetworkMeasurement.Hop> hops) {
         NetworkGraph graph = new NetworkGraph();
@@ -37,11 +49,14 @@ public class DynamicGraphBuilder {
                 continue;
             }
 
-            String routerId = "H" + hop.getHopNumber() + "_" + hop.getIpAddress().replace('.', '_');
-            String routerName = "Hop " + hop.getHopNumber() + " (" + hop.getIpAddress() + ")";
+            String routerId = "H" + hop.getHopNumber();
+            IpIntelligence intel = intelligenceService.getIntelligence(hop.getIpAddress(), hop.getHopNumber());
+            String routerName = intel.getFriendlyLabel();
 
             if (graph.getRouter(routerId) == null) {
-                graph.addRouter(new Router(routerId, routerName, hop.getIpAddress()));
+                // simulated = false for real live probed routers
+                Router router = new Router(routerId, routerName, hop.getIpAddress(), false, intel);
+                graph.addRouter(router);
             }
 
             hopRouterIds.put(hop.getHopNumber(), routerId);

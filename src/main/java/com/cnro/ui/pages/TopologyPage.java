@@ -2,6 +2,7 @@ package com.cnro.ui.pages;
 
 import com.cnro.model.Connection;
 import com.cnro.model.Router;
+import com.cnro.network.IpIntelligence;
 import com.cnro.service.RouteService;
 import com.cnro.ui.components.TopologyCanvas;
 import javafx.geometry.Insets;
@@ -19,6 +20,7 @@ import java.util.List;
 
 /**
  * Dedicated Interactive Network Topology page with zoom, pan, and inspector panel.
+ * Displays deep IP intelligence and simulation classifications for inspected elements.
  */
 public class TopologyPage extends VBox {
 
@@ -47,7 +49,7 @@ public class TopologyPage extends VBox {
         eyebrow.getStyleClass().add("eyebrow");
         Label title = new Label("Network Topology Visualizer");
         title.getStyleClass().add("page-heading");
-        Label sub = new Label("Pan, zoom, and click routers or connections to inspect network characteristics.");
+        Label sub = new Label("Pan, zoom, and click routers or connections to inspect network characteristics, PTR records, and routing metrics.");
         sub.getStyleClass().add("page-description");
         heading.getChildren().addAll(eyebrow, title, sub);
 
@@ -61,9 +63,9 @@ public class TopologyPage extends VBox {
         VBox inspectorPanel = buildInspectorPanel();
 
         HBox.setHgrow(canvasPanel, Priority.ALWAYS);
-        inspectorPanel.setPrefWidth(280);
-        inspectorPanel.setMinWidth(250);
-        inspectorPanel.setMaxWidth(320);
+        inspectorPanel.setPrefWidth(300);
+        inspectorPanel.setMinWidth(270);
+        inspectorPanel.setMaxWidth(340);
 
         workspace.getChildren().addAll(canvasPanel, inspectorPanel);
 
@@ -150,75 +152,72 @@ public class TopologyPage extends VBox {
         inspectorTitle.getStyleClass().add("panel-heading");
 
         inspectorDetails = new VBox(10);
-        Label hint = new Label("Click any router node or link connection on the canvas to inspect its parameters.");
-        hint.getStyleClass().add("panel-subtitle");
-        hint.setWrapText(true);
-        inspectorDetails.getChildren().add(hint);
+        inspectorDetails.getChildren().add(new Label("Select any router node or link on the canvas to view detailed configuration and measurements."));
 
         panel.getChildren().addAll(inspectorType, inspectorTitle, inspectorDetails);
         return panel;
     }
 
     private void inspectRouter(Router r) {
-        inspectorType.setText("ROUTER NODE");
+        inspectorType.setText(r.isSimulated() ? "SIMULATED ROUTER" : "DISCOVERED INTERNET ROUTER");
         inspectorTitle.setText(r.getId());
 
         inspectorDetails.getChildren().clear();
-        inspectorDetails.getChildren().addAll(
-                detailRow("Node Identifier", r.getId()),
-                detailRow("Display Name", r.getName()),
-                detailRow("IP Address", r.getIpAddress().isEmpty() ? "192.168.1." + r.getId().hashCode() % 250 : r.getIpAddress())
-        );
+        inspectorDetails.getChildren().add(createField("Display Name", r.getName() != null ? r.getName() : "—"));
+        inspectorDetails.getChildren().add(createField("Environment Mode", r.isSimulated() ? "Offline Simulation" : "Live Traceroute Probe"));
+
+        if (r.getIntelligence() != null) {
+            IpIntelligence intel = r.getIntelligence();
+            inspectorDetails.getChildren().add(createField("IP Address", intel.getIpAddress()));
+            inspectorDetails.getChildren().add(createField("Classification", intel.getClassification().getDisplayName()));
+            inspectorDetails.getChildren().add(createField("PTR Hostname", intel.getResolvedHostname() != null ? intel.getResolvedHostname() : "Not Assigned"));
+            inspectorDetails.getChildren().add(createField("Organization / ISP", intel.getOrganization() != null ? intel.getOrganization() : "—"));
+            inspectorDetails.getChildren().add(createField("ASN", intel.getAsn() != null ? intel.getAsn() : "—"));
+        }
 
         if (routeService.getActiveGraph() != null) {
+            int degree = routeService.getActiveGraph().getDegree(r.getId());
+            inspectorDetails.getChildren().add(createField("Connected Degree", String.valueOf(degree)));
+
             List<Connection> conns = routeService.getActiveGraph().getConnectionsFrom(r.getId());
-            inspectorDetails.getChildren().add(detailRow("Degree / Links", String.valueOf(conns.size())));
-
-            Label linkHeading = new Label("CONNECTED NEIGHBORS");
-            linkHeading.getStyleClass().add("mini-label");
-            inspectorDetails.getChildren().add(linkHeading);
-
+            StringBuilder sb = new StringBuilder();
             for (Connection c : conns) {
-                String desc = c.getDestination().getId() + " (Weight: " + String.format("%.1f", c.getWeight()) + ")";
-                Label connLabel = new Label("•  " + desc);
-                connLabel.setStyle("-fx-text-fill: #35D7F2; -fx-font-size: 11px;");
-                inspectorDetails.getChildren().add(connLabel);
+                Router neighbor = c.getOtherRouter(r);
+                sb.append(neighbor.getId()).append(" (cost ").append(String.format("%.1f", c.getWeight())).append("), ");
             }
+            if (!sb.isEmpty()) {
+                sb.setLength(sb.length() - 2);
+            }
+            inspectorDetails.getChildren().add(createField("Neighbors", sb.isEmpty() ? "Isolated" : sb.toString()));
         }
     }
 
     private void inspectConnection(Connection c) {
-        inspectorType.setText("LINK CONNECTION");
-        inspectorTitle.setText(c.getSource().getId() + " <---> " + c.getDestination().getId());
+        inspectorType.setText("NETWORK CONNECTION");
+        inspectorTitle.setText(c.getSource().getId() + " ⇄ " + c.getDestination().getId());
 
         inspectorDetails.getChildren().clear();
-        inspectorDetails.getChildren().addAll(
-                detailRow("Source Router", c.getSource().getId()),
-                detailRow("Destination", c.getDestination().getId()),
-                detailRow("Cost / Weight", String.format("%.2f ms", c.getWeight())),
-                detailRow("Link Status", "UP / ACTIVE"),
-                detailRow("Duplex Mode", "Full Duplex (Undirected)")
-        );
+        inspectorDetails.getChildren().add(createField("Source Vertex", c.getSource().getId() + " (" + c.getSource().getName() + ")"));
+        inspectorDetails.getChildren().add(createField("Destination Vertex", c.getDestination().getId() + " (" + c.getDestination().getName() + ")"));
+        inspectorDetails.getChildren().add(createField("Metric Weight (Cost)", String.format("%.2f ms", c.getWeight())));
+        inspectorDetails.getChildren().add(createField("Link State", "OPERATIONAL"));
     }
 
-    private HBox detailRow(String key, String value) {
-        HBox row = new HBox();
-        row.setAlignment(Pos.CENTER_LEFT);
-        row.setPadding(new Insets(6, 0, 6, 0));
-        Label k = new Label(key);
-        k.getStyleClass().add("detail-key");
-        Region sp = new Region();
-        HBox.setHgrow(sp, Priority.ALWAYS);
-        Label v = new Label(value);
-        v.getStyleClass().add("detail-value");
-        row.getChildren().addAll(k, sp, v);
-        return row;
+    private VBox createField(String label, String value) {
+        VBox box = new VBox(2);
+        Label lbl = new Label(label);
+        lbl.getStyleClass().add("mini-label");
+        Label val = new Label(value);
+        val.setStyle("-fx-font-weight: 600; -fx-font-size: 12px;");
+        val.setWrapText(true);
+        box.getChildren().addAll(lbl, val);
+        return box;
     }
 
-    public void refresh() {
-        if (routeService.getActiveGraph() != null) {
+    private void refresh() {
+        if (canvas != null && routeService.getActiveGraph() != null) {
             canvas.setGraph(routeService.getActiveGraph());
-            canvas.setHighlightedRoute(routeService.getCurrentRoute());
+            canvas.setHighlightedRoute(routeService.getLastRoute());
         }
     }
 }

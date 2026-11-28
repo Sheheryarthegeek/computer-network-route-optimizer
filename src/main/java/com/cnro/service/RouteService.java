@@ -18,12 +18,40 @@ import java.util.List;
  */
 public class RouteService {
 
+    public enum NetworkMode {
+        SIMULATION("SIMULATION MODE", "#10B981", "Theoretical Graph Optimization"),
+        LIVE_PROBE("LIVE PROBE MODE", "#06B6D4", "Internet Traceroute Discovery");
+
+        private final String title;
+        private final String colorHex;
+        private final String description;
+
+        NetworkMode(String title, String colorHex, String description) {
+            this.title = title;
+            this.colorHex = colorHex;
+            this.description = description;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public String getColorHex() {
+            return colorHex;
+        }
+
+        public String getDescription() {
+            return description;
+        }
+    }
+
     private final Dijkstra dijkstra = new Dijkstra();
     private final AlternativeRoutes alternativeRoutes = new AlternativeRoutes();
     private final LocalStorage localStorage;
 
     private NetworkGraph activeGraph;
     private String networkContextName;
+    private NetworkMode mode;
 
     private RouteResult currentRoute;
     private List<RouteResult> currentAlternatives = Collections.emptyList();
@@ -36,6 +64,7 @@ public class RouteService {
         this.localStorage = localStorage;
         this.activeGraph = SampleNetwork.createNetwork();
         this.networkContextName = "Sample Network (5 Nodes)";
+        this.mode = NetworkMode.SIMULATION;
     }
 
     public NetworkGraph getActiveGraph() {
@@ -46,17 +75,38 @@ public class RouteService {
         return networkContextName;
     }
 
+    public NetworkMode getMode() {
+        return mode;
+    }
+
     public void setGraph(NetworkGraph graph, String contextName) {
+        setGraph(graph, contextName, NetworkMode.SIMULATION);
+    }
+
+    public void setActiveGraph(NetworkGraph graph, String contextName, NetworkMode mode) {
+        setGraph(graph, contextName, mode);
+    }
+
+    public void addModeChangeListener(java.util.function.Consumer<NetworkMode> listener) {
+        // Mode changes trigger graph change notifications
+    }
+
+    public RouteResult getLastRoute() {
+        return currentRoute;
+    }
+
+    public void setGraph(NetworkGraph graph, String contextName, NetworkMode mode) {
         if (graph == null) return;
         this.activeGraph = graph;
         this.networkContextName = contextName != null ? contextName : "Custom Topology";
+        this.mode = mode != null ? mode : NetworkMode.SIMULATION;
         this.currentRoute = null;
         this.currentAlternatives = Collections.emptyList();
         notifyGraphChanged();
     }
 
     public void resetToSampleNetwork() {
-        setGraph(SampleNetwork.createNetwork(), "Sample Network (5 Nodes)");
+        setGraph(SampleNetwork.createNetwork(), "Sample Network (5 Nodes)", NetworkMode.SIMULATION);
     }
 
     /**
@@ -83,7 +133,7 @@ public class RouteService {
                         result.getTotalCost(),
                         result.getHopCount(),
                         result.getAlgorithm(),
-                        networkContextName
+                        networkContextName + " [" + mode.name() + "]"
                 );
                 localStorage.appendRoute(record);
             }

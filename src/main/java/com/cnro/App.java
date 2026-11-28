@@ -1,7 +1,9 @@
 package com.cnro;
 
+import com.cnro.config.AppConfig;
 import com.cnro.service.RouteService;
 import com.cnro.storage.LocalStorage;
+import com.cnro.ui.ThemeManager;
 import com.cnro.ui.pages.*;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -22,17 +24,21 @@ import java.util.Map;
 
 /**
  * Main JavaFX Application entry point for Computer Network Route Optimizer (CNRO).
- * Features a modern dark NOC operations dashboard layout with responsive sidebar navigation.
+ * Features a modern Linear/Vercel-inspired dashboard layout with dual dark/light theme support,
+ * distinct Live Network vs Simulation Modes, and clean 3-tier sidebar navigation.
  */
 public class App extends Application {
 
     private RouteService routeService;
     private LocalStorage localStorage;
+    private AppConfig appConfig;
 
     private ScrollPane mainScroll;
     private Label topbarTitle;
     private Label topbarSubtitle;
+    private Label modePill;
     private Label environmentPill;
+    private Button themeToggleBtn;
 
     private final Map<String, Button> navButtons = new HashMap<>();
     private final Map<String, Node> cachedPages = new HashMap<>();
@@ -41,7 +47,11 @@ public class App extends Application {
     @Override
     public void start(Stage stage) {
         this.localStorage = new LocalStorage();
+        this.appConfig = new AppConfig(localStorage);
         this.routeService = new RouteService(localStorage);
+
+        // Initialize Theme
+        ThemeManager.init(appConfig);
 
         BorderPane root = new BorderPane();
         root.getStyleClass().add("app-root");
@@ -68,8 +78,9 @@ public class App extends Application {
         cachedPages.put("planner", new RoutePlannerPage(routeService));
         cachedPages.put("alternatives", new AlternativeRoutesPage(routeService));
         cachedPages.put("live", new LiveNetworkPage(routeService));
-        cachedPages.put("history", new RouteHistoryPage(routeService, localStorage));
+        cachedPages.put("simulator", new NetworkSimulatorPage(routeService));
         cachedPages.put("analytics", new NetworkAnalyticsPage(routeService));
+        cachedPages.put("history", new RouteHistoryPage(routeService, localStorage));
         cachedPages.put("config", new ConfigurationPage(routeService, localStorage));
         cachedPages.put("about", new AboutPage());
 
@@ -80,10 +91,7 @@ public class App extends Application {
         double sceneHeight = Math.min(940, visualBounds.getHeight() - 70);
 
         Scene scene = new Scene(root, sceneWidth, sceneHeight);
-        var css = getClass().getResource("/css/dashboard.css");
-        if (css != null) {
-            scene.getStylesheets().add(css.toExternalForm());
-        }
+        ThemeManager.applyTheme(scene);
 
         stage.setTitle("CNRO | Computer Network Route Optimizer - Network Operations Center");
         stage.setMinWidth(960);
@@ -91,19 +99,25 @@ public class App extends Application {
         stage.setScene(scene);
         stage.show();
 
-        // Listen for graph updates to refresh the topbar environment badge
+        // Listen for graph updates to refresh the topbar badges
         routeService.addGraphChangeListener(() -> {
-            Platform.runLater(() -> {
-                environmentPill.setText(routeService.getNetworkContextName().toUpperCase());
-            });
+            Platform.runLater(this::updateModeBadges);
+        });
+        routeService.addModeChangeListener(mode -> {
+            Platform.runLater(this::updateModeBadges);
+        });
+        ThemeManager.addThemeListener(theme -> {
+            if (themeToggleBtn != null) {
+                themeToggleBtn.setText(ThemeManager.isDark() ? "🌙 Dark" : "☀️ Light");
+            }
         });
     }
 
     private VBox buildSidebar() {
-        VBox sidebar = new VBox(8);
+        VBox sidebar = new VBox(6);
         sidebar.setPrefWidth(240);
         sidebar.setMinWidth(240);
-        sidebar.setPadding(new Insets(24, 16, 20, 16));
+        sidebar.setPadding(new Insets(20, 14, 18, 14));
         sidebar.getStyleClass().add("sidebar");
 
         Label brand = new Label("CNRO");
@@ -111,23 +125,31 @@ public class App extends Application {
         Label brandCaption = new Label("NETWORK ROUTE OPTIMIZER");
         brandCaption.getStyleClass().add("brand-caption");
 
-        VBox brandBlock = new VBox(4, brand, brandCaption);
-        brandBlock.setPadding(new Insets(4, 10, 20, 10));
+        VBox brandBlock = new VBox(2, brand, brandCaption);
+        brandBlock.setPadding(new Insets(4, 10, 16, 10));
 
-        Label sectionNav = new Label("OPERATIONS");
-        sectionNav.getStyleClass().add("sidebar-section-label");
+        // Group 1: WORKSPACE
+        Label sectionWorkspace = new Label("WORKSPACE");
+        sectionWorkspace.getStyleClass().add("sidebar-section-label");
 
         Button btnOverview = createNavButton("overview", "▦", "Overview", true);
         Button btnTopology = createNavButton("topology", "⌘", "Network Topology", false);
         Button btnPlanner = createNavButton("planner", "⇄", "Route Planner", false);
         Button btnAlternatives = createNavButton("alternatives", "⑂", "Alternative Routes", false);
         Button btnLive = createNavButton("live", "◎", "Live Network", false);
-        Button btnHistory = createNavButton("history", "◷", "Route History", false);
+        Button btnSimulator = createNavButton("simulator", "🧪", "Network Simulator", false);
 
-        Label sectionAnalysis = new Label("ANALYSIS & SETTINGS");
-        sectionAnalysis.getStyleClass().add("sidebar-section-label");
+        // Group 2: INSIGHTS
+        Label sectionInsights = new Label("INSIGHTS");
+        sectionInsights.getStyleClass().add("sidebar-section-label");
 
         Button btnAnalytics = createNavButton("analytics", "📈", "Network Analytics", false);
+        Button btnHistory = createNavButton("history", "◷", "Route History", false);
+
+        // Group 3: SYSTEM
+        Label sectionSystem = new Label("SYSTEM");
+        sectionSystem.getStyleClass().add("sidebar-section-label");
+
         Button btnConfig = createNavButton("config", "⚙", "Configuration", false);
         Button btnAbout = createNavButton("about", "ℹ", "About & Viva Guide", false);
 
@@ -136,13 +158,8 @@ public class App extends Application {
         btnPlanner.setOnAction(e -> navigateTo("planner", "Route Planner", "Calculate lowest-cost shortest paths using Dijkstra's algorithm"));
         btnAlternatives.setOnAction(e -> navigateTo("alternatives", "Alternative Routes", "Compare ranked loopless backup paths via Yen's K-shortest algorithm"));
         btnLive.setOnAction(e -> navigateTo("live", "Live Network Monitoring", "Discover real network router hops and measure live latency"));
-        btnHistory.setOnAction(e -> {
-            Node page = cachedPages.get("history");
-            if (page instanceof RouteHistoryPage hp) {
-                hp.reloadHistory();
-            }
-            navigateTo("history", "Route History", "Review, filter, and restore previous shortest-path calculations");
-        });
+        btnSimulator.setOnAction(e -> navigateTo("simulator", "Network Simulation Sandbox", "Design custom offline topologies, test edge cases, and simulate algorithms"));
+
         btnAnalytics.setOnAction(e -> {
             Node page = cachedPages.get("analytics");
             if (page instanceof NetworkAnalyticsPage ap) {
@@ -150,15 +167,23 @@ public class App extends Application {
             }
             navigateTo("analytics", "Network Analytics", "Graph theoretical metrics, density, and bottleneck identification");
         });
-        btnConfig.setOnAction(e -> navigateTo("config", "System Configuration", "Tune network probing parameters and simulate custom topologies"));
+        btnHistory.setOnAction(e -> {
+            Node page = cachedPages.get("history");
+            if (page instanceof RouteHistoryPage hp) {
+                hp.reloadHistory();
+            }
+            navigateTo("history", "Route History", "Review, filter, and restore previous shortest-path calculations");
+        });
+
+        btnConfig.setOnAction(e -> navigateTo("config", "System Configuration", "Tune network probing parameters and toggle theme"));
         btnAbout.setOnAction(e -> navigateTo("about", "About & Viva Defense Guide", "Academic project specifications and university viva demonstration questions"));
 
         Region push = new Region();
         VBox.setVgrow(push, Priority.ALWAYS);
 
-        VBox statusCard = new VBox(6);
+        VBox statusCard = new VBox(4);
         statusCard.getStyleClass().add("sidebar-status-card");
-        HBox statusLine = new HBox(8, statusDot(), new Label("NETWORK ONLINE"));
+        HBox statusLine = new HBox(8, statusDot(), new Label("SYSTEM ONLINE"));
         statusLine.setAlignment(Pos.CENTER_LEFT);
         Label statusHint = new Label("DSA Engine & Graph Ready");
         statusHint.getStyleClass().add("sidebar-status-hint");
@@ -166,15 +191,17 @@ public class App extends Application {
 
         sidebar.getChildren().addAll(
                 brandBlock,
-                sectionNav,
+                sectionWorkspace,
                 btnOverview,
                 btnTopology,
                 btnPlanner,
                 btnAlternatives,
                 btnLive,
-                btnHistory,
-                sectionAnalysis,
+                btnSimulator,
+                sectionInsights,
                 btnAnalytics,
+                btnHistory,
+                sectionSystem,
                 btnConfig,
                 btnAbout,
                 push,
@@ -234,10 +261,10 @@ public class App extends Application {
     private HBox buildTopbar() {
         HBox topbar = new HBox(14);
         topbar.setAlignment(Pos.CENTER_LEFT);
-        topbar.setPadding(new Insets(16, 30, 16, 30));
+        topbar.setPadding(new Insets(14, 28, 14, 28));
         topbar.getStyleClass().add("topbar");
 
-        VBox heading = new VBox(3);
+        VBox heading = new VBox(2);
         topbarTitle = new Label("Network Overview");
         topbarTitle.getStyleClass().add("topbar-title");
         topbarSubtitle = new Label("Monitor infrastructure and calculate efficient paths");
@@ -247,15 +274,40 @@ public class App extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        environmentPill = new Label("SAMPLE NETWORK (5 NODES)");
+        // Network Mode Pill
+        modePill = new Label("SIMULATION MODE");
+        modePill.setStyle("-fx-background-color: rgba(16, 185, 129, 0.15); -fx-text-fill: #10B981; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 10.5px;");
+
+        // Active Environment context pill
+        environmentPill = new Label(routeService.getNetworkContextName().toUpperCase());
         environmentPill.getStyleClass().add("environment-pill");
 
-        HBox status = new HBox(8, statusDot(), new Label("SYSTEMS OPERATIONAL"));
+        // Theme Toggle Button
+        themeToggleBtn = new Button(ThemeManager.isDark() ? "🌙 Dark" : "☀️ Light");
+        themeToggleBtn.getStyleClass().add("calculate-button");
+        themeToggleBtn.setStyle("-fx-padding: 4 12; -fx-font-size: 11px;");
+        themeToggleBtn.setOnAction(e -> ThemeManager.toggleTheme());
+
+        HBox status = new HBox(8, statusDot(), new Label("OPERATIONAL"));
         status.setAlignment(Pos.CENTER);
         status.getStyleClass().add("topbar-status");
 
-        topbar.getChildren().addAll(heading, spacer, environmentPill, status);
+        topbar.getChildren().addAll(heading, spacer, modePill, environmentPill, themeToggleBtn, status);
         return topbar;
+    }
+
+    private void updateModeBadges() {
+        if (routeService == null) return;
+        boolean isSim = routeService.getMode() == RouteService.NetworkMode.SIMULATION;
+        if (modePill != null) {
+            modePill.setText(isSim ? "SIMULATION MODE" : "LIVE PROBE MODE");
+            modePill.setStyle(isSim
+                    ? "-fx-background-color: rgba(16, 185, 129, 0.15); -fx-text-fill: #10B981; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 10.5px;"
+                    : "-fx-background-color: rgba(6, 182, 212, 0.15); -fx-text-fill: #06B6D4; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 10.5px;");
+        }
+        if (environmentPill != null) {
+            environmentPill.setText(routeService.getNetworkContextName().toUpperCase());
+        }
     }
 
     private Region statusDot() {

@@ -19,6 +19,7 @@ public class AppConfig {
     private int timeoutMs = 1000;
     private int pingCount = 4;
     private String costModel = "Estimated Latency";
+    private String theme = "DARK";
 
     private final LocalStorage localStorage;
 
@@ -40,6 +41,7 @@ public class AppConfig {
             timeoutMs = Integer.parseInt(props.getProperty("timeoutMs", String.valueOf(timeoutMs)));
             pingCount = Integer.parseInt(props.getProperty("pingCount", String.valueOf(pingCount)));
             costModel = props.getProperty("costModel", costModel);
+            theme = props.getProperty("theme", theme);
         } catch (Exception ignored) {
         }
     }
@@ -53,6 +55,7 @@ public class AppConfig {
         props.setProperty("timeoutMs", String.valueOf(timeoutMs));
         props.setProperty("pingCount", String.valueOf(pingCount));
         props.setProperty("costModel", costModel);
+        props.setProperty("theme", theme);
 
         try (OutputStream out = Files.newOutputStream(path)) {
             props.store(out, "CNRO Network Route Optimizer Settings");
@@ -98,5 +101,13 @@ public class AppConfig {
 
     public void setCostModel(String costModel) {
         this.costModel = costModel;
+    }
+
+    public String getTheme() {
+        return theme;
+    }
+
+    public void setTheme(String theme) {
+        this.theme = theme;
     }
 }

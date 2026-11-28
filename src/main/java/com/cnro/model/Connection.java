@@ -35,6 +35,16 @@ public class Connection {
         return weight;
     }
 
+    public Router getOtherRouter(Router router) {
+        if (router == null) return null;
+        if (router.getId().equals(source.getId())) {
+            return destination;
+        } else if (router.getId().equals(destination.getId())) {
+            return source;
+        }
+        return null;
+    }
+
     /**
      * Normalized key representing this undirected link between router IDs.
      */

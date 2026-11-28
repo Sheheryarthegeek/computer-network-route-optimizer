@@ -4,6 +4,7 @@ import com.cnro.algorithms.RouteResult;
 import com.cnro.graph.NetworkGraph;
 import com.cnro.model.Connection;
 import com.cnro.model.Router;
+import com.cnro.ui.ThemeManager;
 import javafx.geometry.Point2D;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -17,16 +18,37 @@ import java.util.function.Consumer;
 
 /**
  * High-performance, interactive network topology visualizer.
- * Supports pan, zoom, node selection, edge selection, and path glowing highlights.
+ * Supports dual light/dark themes, friendly labels, pan, zoom, node selection, edge selection, and path glowing highlights.
  */
 public class TopologyCanvas extends Canvas {
 
-    private static final Color BG_INNER = Color.web("#0B1424");
+    // Dark theme palette
+    private static final Color DARK_BG = Color.web("#0B0F17");
+    private static final Color DARK_GRID = Color.web("#142338");
+    private static final Color DARK_EDGE = Color.web("#26384F");
+    private static final Color DARK_NODE_BG = Color.web("#15253A");
+    private static final Color DARK_NODE_STROKE = Color.web("#1C7185");
+    private static final Color DARK_NODE_ACTIVE_BG = Color.web("#123D50");
+    private static final Color DARK_TEXT = Color.web("#F8FAFC");
+    private static final Color DARK_BADGE_BG = Color.web("#101C2E");
+    private static final Color DARK_MUTED = Color.web("#8192AA");
+
+    // Light theme palette
+    private static final Color LIGHT_BG = Color.web("#F8FAFC");
+    private static final Color LIGHT_GRID = Color.web("#E2E8F0");
+    private static final Color LIGHT_EDGE = Color.web("#CBD5E1");
+    private static final Color LIGHT_NODE_BG = Color.web("#FFFFFF");
+    private static final Color LIGHT_NODE_STROKE = Color.web("#94A3B8");
+    private static final Color LIGHT_NODE_ACTIVE_BG = Color.web("#E0F2FE");
+    private static final Color LIGHT_TEXT = Color.web("#0F172A");
+    private static final Color LIGHT_BADGE_BG = Color.web("#F1F5F9");
+    private static final Color LIGHT_MUTED = Color.web("#64748B");
+
+    // Accent colors
+    private static final Color EMERALD_PRIMARY = Color.web("#10B981");
     private static final Color CYAN_PRIMARY = Color.web("#35D7F2");
-    private static final Color CYAN_SOFT = Color.web("#1C7185");
-    private static final Color MUTED = Color.web("#8192AA");
-    private static final Color EDGE_COLOR = Color.web("#26384F");
-    private static final Color SELECTED_COLOR = Color.web("#F6AD55");
+    private static final Color SELECTED_COLOR = Color.web("#F59E0B");
+    private static final Color SIMULATED_COLOR = Color.web("#059669");
 
     private NetworkGraph graph;
     private RouteResult highlightedRoute;
@@ -44,7 +66,7 @@ public class TopologyCanvas extends Canvas {
     private double dragStartX;
     private double dragStartY;
 
-    // Node coordinate map: router ID -> normalized (0..1) or screen position
+    // Node coordinate map: router ID -> screen position [x, y]
     private final Map<String, double[]> nodePositions = new HashMap<>();
 
     public TopologyCanvas() {
@@ -57,6 +79,7 @@ public class TopologyCanvas extends Canvas {
 
         widthProperty().addListener(e -> redraw());
         heightProperty().addListener(e -> redraw());
+        ThemeManager.addThemeListener(theme -> redraw());
     }
 
     private void setupInteraction() {
@@ -188,7 +211,7 @@ public class TopologyCanvas extends Canvas {
                         40 + anchor[1] * (height - 80)
                 });
             } else {
-                // Adaptive circular or chain layout for live network or dynamic topologies
+                // Adaptive circular/chain layout for dynamic topologies
                 double angle = (2 * Math.PI * i / Math.max(1, total)) - Math.PI / 2;
                 double rx = (width - 140) / 2.5;
                 double ry = (height - 120) / 2.5;
@@ -205,14 +228,23 @@ public class TopologyCanvas extends Canvas {
         double h = getHeight();
         if (w <= 0 || h <= 0) return;
 
+        boolean isDark = ThemeManager.isDark();
+        Color bg = isDark ? DARK_BG : LIGHT_BG;
+        Color grid = isDark ? DARK_GRID : LIGHT_GRID;
+        Color edgeColor = isDark ? DARK_EDGE : LIGHT_EDGE;
+        Color textColor = isDark ? DARK_TEXT : LIGHT_TEXT;
+        Color muted = isDark ? DARK_MUTED : LIGHT_MUTED;
+        Color badgeBg = isDark ? DARK_BADGE_BG : LIGHT_BADGE_BG;
+        Color activeAccent = EMERALD_PRIMARY;
+
         gc.clearRect(0, 0, w, h);
 
-        // Dark background
-        gc.setFill(BG_INNER);
+        // Fill background
+        gc.setFill(bg);
         gc.fillRoundRect(0, 0, w, h, 14, 14);
 
         if (graph == null || graph.getRouterCount() == 0) {
-            gc.setFill(MUTED);
+            gc.setFill(muted);
             gc.setFont(Font.font("Segoe UI", 14));
             gc.fillText("No network topology loaded.", 30, h / 2.0);
             return;
@@ -227,7 +259,7 @@ public class TopologyCanvas extends Canvas {
         gc.translate(-cx, -cy);
 
         // Draw background grid points
-        gc.setFill(Color.web("#142338"));
+        gc.setFill(grid);
         for (double gx = 20; gx < w; gx += 35) {
             for (double gy = 20; gy < h; gy += 35) {
                 gc.fillOval(gx, gy, 1.8, 1.8);
@@ -260,15 +292,15 @@ public class TopologyCanvas extends Canvas {
             boolean isSelected = selectedConnection != null && c.equals(selectedConnection);
 
             if (isActive) {
-                gc.setStroke(CYAN_PRIMARY);
+                gc.setStroke(activeAccent);
                 gc.setLineWidth(4.5);
-                gc.setEffect(new Glow(0.7));
+                gc.setEffect(new Glow(0.6));
             } else if (isSelected) {
                 gc.setStroke(SELECTED_COLOR);
                 gc.setLineWidth(3.5);
                 gc.setEffect(new Glow(0.4));
             } else {
-                gc.setStroke(EDGE_COLOR);
+                gc.setStroke(edgeColor);
                 gc.setLineWidth(2.0);
                 gc.setEffect(null);
             }
@@ -282,13 +314,13 @@ public class TopologyCanvas extends Canvas {
             String weightStr = String.format("%.1f", c.getWeight());
             double badgeW = weightStr.length() * 7.5 + 14;
 
-            gc.setFill(Color.web("#101C2E"));
+            gc.setFill(badgeBg);
             gc.fillRoundRect(mx - badgeW / 2.0, my - 11, badgeW, 20, 6, 6);
-            gc.setStroke(isActive ? CYAN_PRIMARY : (isSelected ? SELECTED_COLOR : Color.web("#20354C")));
+            gc.setStroke(isActive ? activeAccent : (isSelected ? SELECTED_COLOR : (isDark ? Color.web("#20354C") : Color.web("#E2E8F0"))));
             gc.setLineWidth(1.0);
             gc.strokeRoundRect(mx - badgeW / 2.0, my - 11, badgeW, 20, 6, 6);
 
-            gc.setFill(isActive ? CYAN_PRIMARY : (isSelected ? SELECTED_COLOR : MUTED));
+            gc.setFill(isActive ? activeAccent : (isSelected ? SELECTED_COLOR : muted));
             gc.setFont(Font.font("Segoe UI", 10.5));
             gc.fillText(weightStr, mx - badgeW / 2.0 + 7, my + 3.5);
         }
@@ -304,28 +336,58 @@ public class TopologyCanvas extends Canvas {
 
             // Outer pulse glow
             if (isActive) {
-                gc.setFill(Color.web("#35D7F2", 0.16));
+                gc.setFill(Color.web("#10B981", 0.20));
                 gc.fillOval(p[0] - 33, p[1] - 33, 66, 66);
             } else if (isSelected) {
-                gc.setFill(Color.web("#F6AD55", 0.18));
+                gc.setFill(Color.web("#F59E0B", 0.20));
                 gc.fillOval(p[0] - 34, p[1] - 34, 68, 68);
             }
 
             // Node body
-            gc.setFill(isActive ? Color.web("#123D50") : (isSelected ? Color.web("#382D15") : Color.web("#15253A")));
+            Color nodeBg;
+            if (isActive) {
+                nodeBg = isDark ? DARK_NODE_ACTIVE_BG : LIGHT_NODE_ACTIVE_BG;
+            } else if (isSelected) {
+                nodeBg = isDark ? Color.web("#382D15") : Color.web("#FEF3C7");
+            } else {
+                nodeBg = isDark ? DARK_NODE_BG : LIGHT_NODE_BG;
+            }
+            gc.setFill(nodeBg);
             gc.fillOval(p[0] - radius, p[1] - radius, radius * 2, radius * 2);
 
             // Node border
-            gc.setStroke(isActive ? CYAN_PRIMARY : (isSelected ? SELECTED_COLOR : CYAN_SOFT));
+            Color strokeColor;
+            if (isActive) {
+                strokeColor = activeAccent;
+            } else if (isSelected) {
+                strokeColor = SELECTED_COLOR;
+            } else if (r.isSimulated()) {
+                strokeColor = SIMULATED_COLOR;
+            } else {
+                strokeColor = isDark ? DARK_NODE_STROKE : LIGHT_NODE_STROKE;
+            }
+            gc.setStroke(strokeColor);
             gc.setLineWidth(isActive || isSelected ? 2.8 : 1.8);
             gc.strokeOval(p[0] - radius, p[1] - radius, radius * 2, radius * 2);
 
-            // Node Label
-            gc.setFill(Color.WHITE);
+            // Primary display label (or ID if short)
+            String label = r.getId();
+            gc.setFill(textColor);
             gc.setFont(Font.font("Segoe UI", 12));
-            String id = r.getId();
-            double textW = id.length() * 6.8;
-            gc.fillText(id, p[0] - textW / 2.0, p[1] + 4.5);
+            double textW = label.length() * 6.8;
+            gc.fillText(label, p[0] - textW / 2.0, p[1] + 4.5);
+
+            // Sub-label underneath for name or friendly description if available
+            String subLabel = r.getName();
+            if (subLabel != null && !subLabel.equalsIgnoreCase(r.getId()) && !subLabel.trim().isEmpty()) {
+                if (subLabel.length() > 16) {
+                    subLabel = subLabel.substring(0, 14) + "…";
+                }
+                gc.setFill(muted);
+                gc.setFont(Font.font("Segoe UI", 9.5));
+                double subW = subLabel.length() * 5.2;
+                gc.fillText(subLabel, p[0] - subW / 2.0, p[1] + radius + 13);
+            }
         }
 
         gc.restore();
