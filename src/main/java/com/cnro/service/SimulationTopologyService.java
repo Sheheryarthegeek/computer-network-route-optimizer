@@ -224,7 +224,7 @@ public class SimulationTopologyService {
                         String id = parts[0].trim();
                         String name = parts.length > 1 ? parts[1].trim() : id;
                         String ip = parts.length > 2 ? parts[2].trim() : "";
-                        graph.addRouter(new Router(id, name, ip, true, null));
+                        graph.addRouter(new Router(id, name, ip, true));
                     }
                 } else if (inConnections) {
                     String[] parts = line.split(",");

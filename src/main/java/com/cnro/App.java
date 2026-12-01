@@ -76,11 +76,8 @@ public class App extends Application {
         cachedPages.put("overview", new OverviewPage(routeService));
         cachedPages.put("topology", new TopologyPage(routeService));
         cachedPages.put("planner", new RoutePlannerPage(routeService));
-        cachedPages.put("live", new LiveNetworkPage(routeService, appConfig));
         cachedPages.put("simulator", new NetworkSimulatorPage(routeService));
-        cachedPages.put("analytics", new NetworkAnalyticsPage(routeService));
         cachedPages.put("history", new RouteHistoryPage(routeService, localStorage));
-        cachedPages.put("config", new ConfigurationPage(routeService, localStorage, appConfig));
         cachedPages.put("about", new AboutPage());
 
         navigateTo("overview", "Network Overview", "Monitor infrastructure and calculate efficient paths");
@@ -100,9 +97,6 @@ public class App extends Application {
 
         // Listen for graph updates to refresh the topbar badges
         routeService.addGraphChangeListener(() -> {
-            Platform.runLater(this::updateModeBadges);
-        });
-        routeService.addModeChangeListener(mode -> {
             Platform.runLater(this::updateModeBadges);
         });
         ThemeManager.addThemeListener(theme -> {
@@ -134,36 +128,25 @@ public class App extends Application {
         Button btnOverview = createNavButton("overview", "▦", "Overview", true);
         Button btnTopology = createNavButton("topology", "⌘", "Network Topology", false);
         Button btnPlanner = createNavButton("planner", "⇄", "Route Planner", false);
-        Button btnLive = createNavButton("live", "◎", "Live Network", false);
         Button btnSimulator = createNavButton("simulator", "🧪", "Network Simulator", false);
 
-        // Group 2: INSIGHTS
-        Label sectionInsights = new Label("INSIGHTS");
+        // Group 2: RECORDS
+        Label sectionInsights = new Label("RECORDS");
         sectionInsights.getStyleClass().add("sidebar-section-label");
 
-        Button btnAnalytics = createNavButton("analytics", "📈", "Network Analytics", false);
         Button btnHistory = createNavButton("history", "◷", "Route History", false);
 
         // Group 3: SYSTEM
         Label sectionSystem = new Label("SYSTEM");
         sectionSystem.getStyleClass().add("sidebar-section-label");
 
-        Button btnConfig = createNavButton("config", "⚙", "Configuration", false);
         Button btnAbout = createNavButton("about", "ℹ", "About & Viva Guide", false);
 
         btnOverview.setOnAction(e -> navigateTo("overview", "Network Overview", "Monitor infrastructure and calculate efficient paths"));
         btnTopology.setOnAction(e -> navigateTo("topology", "Network Topology", "Inspect network vertices, links, and interactive graph structures"));
         btnPlanner.setOnAction(e -> navigateTo("planner", "Route Planner", "Calculate lowest-cost shortest paths using Dijkstra's algorithm"));
-        btnLive.setOnAction(e -> navigateTo("live", "Live Network Monitoring", "Discover real network router hops and measure live latency"));
         btnSimulator.setOnAction(e -> navigateTo("simulator", "Network Simulation Sandbox", "Design custom offline topologies, test edge cases, and simulate algorithms"));
 
-        btnAnalytics.setOnAction(e -> {
-            Node page = cachedPages.get("analytics");
-            if (page instanceof NetworkAnalyticsPage ap) {
-                ap.refreshMetrics();
-            }
-            navigateTo("analytics", "Network Analytics", "Graph theoretical metrics, density, and bottleneck identification");
-        });
         btnHistory.setOnAction(e -> {
             Node page = cachedPages.get("history");
             if (page instanceof RouteHistoryPage hp) {
@@ -172,7 +155,6 @@ public class App extends Application {
             navigateTo("history", "Route History", "Review, filter, and restore previous shortest-path calculations");
         });
 
-        btnConfig.setOnAction(e -> navigateTo("config", "System Configuration", "Tune network probing parameters and toggle theme"));
         btnAbout.setOnAction(e -> navigateTo("about", "About & Viva Defense Guide", "Academic project specifications and university viva demonstration questions"));
 
         Region push = new Region();
@@ -192,13 +174,10 @@ public class App extends Application {
                 btnOverview,
                 btnTopology,
                 btnPlanner,
-                btnLive,
                 btnSimulator,
                 sectionInsights,
-                btnAnalytics,
                 btnHistory,
                 sectionSystem,
-                btnConfig,
                 btnAbout,
                 push,
                 statusCard
@@ -294,13 +273,6 @@ public class App extends Application {
 
     private void updateModeBadges() {
         if (routeService == null) return;
-        boolean isSim = routeService.getMode() == RouteService.NetworkMode.SIMULATION;
-        if (modePill != null) {
-            modePill.setText(isSim ? "SIMULATION MODE" : "LIVE PROBE MODE");
-            modePill.setStyle(isSim
-                    ? "-fx-background-color: rgba(16, 185, 129, 0.15); -fx-text-fill: #10B981; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 10.5px;"
-                    : "-fx-background-color: rgba(6, 182, 212, 0.15); -fx-text-fill: #06B6D4; -fx-font-weight: 700; -fx-padding: 4 10; -fx-background-radius: 9999; -fx-font-size: 10.5px;");
-        }
         if (environmentPill != null) {
             environmentPill.setText(routeService.getNetworkContextName().toUpperCase());
         }

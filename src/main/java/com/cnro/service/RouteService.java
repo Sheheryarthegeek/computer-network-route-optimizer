@@ -19,52 +19,22 @@ import java.util.Optional;
  */
 public class RouteService {
 
-    public enum NetworkMode {
-        SIMULATION("SIMULATION MODE", "#10B981", "Theoretical Graph Optimization"),
-        LIVE_PROBE("LIVE PROBE MODE", "#06B6D4", "Internet Traceroute Discovery");
-
-        private final String title;
-        private final String colorHex;
-        private final String description;
-
-        NetworkMode(String title, String colorHex, String description) {
-            this.title = title;
-            this.colorHex = colorHex;
-            this.description = description;
-        }
-
-        public String getTitle() {
-            return title;
-        }
-
-        public String getColorHex() {
-            return colorHex;
-        }
-
-        public String getDescription() {
-            return description;
-        }
-    }
-
     private final Dijkstra dijkstra = new Dijkstra();
     private final LocalStorage localStorage;
 
     private NetworkGraph activeGraph;
     private String networkContextName;
-    private NetworkMode mode;
 
     private RouteResult currentRoute;
     private int sessionCalculationCount = 0;
 
     private final List<Runnable> graphChangeListeners = new ArrayList<>();
     private final List<Runnable> routeChangeListeners = new ArrayList<>();
-    private final List<java.util.function.Consumer<NetworkMode>> modeChangeListeners = new ArrayList<>();
 
     public RouteService(LocalStorage localStorage) {
         this.localStorage = localStorage;
         this.activeGraph = SampleNetwork.createNetwork();
         this.networkContextName = "Sample Network (5 Nodes)";
-        this.mode = NetworkMode.SIMULATION;
     }
 
     public NetworkGraph getActiveGraph() {
@@ -75,52 +45,25 @@ public class RouteService {
         return networkContextName;
     }
 
-    public NetworkMode getMode() {
-        return mode;
-    }
-
-    public void setGraph(NetworkGraph graph, String contextName) {
-        setGraph(graph, contextName, NetworkMode.SIMULATION);
-    }
-
-    public void setActiveGraph(NetworkGraph graph, String contextName, NetworkMode mode) {
-        setGraph(graph, contextName, mode);
-    }
-
-    public void addModeChangeListener(java.util.function.Consumer<NetworkMode> listener) {
-        if (listener != null) {
-            modeChangeListeners.add(listener);
-        }
-    }
-
-    private void notifyModeChanged() {
-        for (java.util.function.Consumer<NetworkMode> listener : modeChangeListeners) {
-            try {
-                listener.accept(mode);
-            } catch (Exception ignored) {
-            }
-        }
-    }
-
     public RouteResult getLastRoute() {
         return currentRoute;
     }
 
-    public void setGraph(NetworkGraph graph, String contextName, NetworkMode mode) {
+    public void setGraph(NetworkGraph graph, String contextName) {
         if (graph == null) return;
-        NetworkMode previousMode = this.mode;
         this.activeGraph = graph;
         this.networkContextName = contextName != null ? contextName : "Custom Topology";
-        this.mode = mode != null ? mode : NetworkMode.SIMULATION;
         this.currentRoute = null;
         notifyGraphChanged();
-        if (this.mode != previousMode) {
-            notifyModeChanged();
-        }
+    }
+
+    /** Backwards-compatible alias used by the Simulator page. */
+    public void setActiveGraph(NetworkGraph graph, String contextName) {
+        setGraph(graph, contextName);
     }
 
     public void resetToSampleNetwork() {
-        setGraph(SampleNetwork.createNetwork(), "Sample Network (5 Nodes)", NetworkMode.SIMULATION);
+        setGraph(SampleNetwork.createNetwork(), "Sample Network (5 Nodes)");
     }
 
     /**
@@ -146,7 +89,7 @@ public class RouteService {
                         result.getTotalCost(),
                         result.getHopCount(),
                         result.getAlgorithm(),
-                        networkContextName + " [" + mode.name() + "]"
+                        networkContextName
                 );
                 localStorage.appendRoute(record);
             }

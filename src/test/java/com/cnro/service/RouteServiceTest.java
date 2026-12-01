@@ -12,25 +12,24 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("RouteService Tests (mode listeners, history restore)")
+@DisplayName("RouteService Tests (history restore, persistence)")
 public class RouteServiceTest {
 
     @Test
-    @DisplayName("Linear live-style graph: Dijkstra returns the single real route")
+    @DisplayName("Linear graph: Dijkstra returns the single real route")
     public void testLinearGraphSingleRoute(@TempDir Path tempDir) {
         NetworkGraph chain = new NetworkGraph();
-        chain.addRouter(new Router("H1", "Hop 1", "192.168.1.1", false, null));
-        chain.addRouter(new Router("H2", "Hop 2", "10.0.0.1", false, null));
-        chain.addRouter(new Router("H3", "Hop 3", "1.1.1.1", false, null));
+        chain.addRouter(new Router("H1", "Hop 1", "192.168.1.1", false));
+        chain.addRouter(new Router("H2", "Hop 2", "10.0.0.1", false));
+        chain.addRouter(new Router("H3", "Hop 3", "1.1.1.1", false));
         chain.addConnection("H1", "H2", 4.0);
         chain.addConnection("H2", "H3", 9.0);
 
         RouteService service = new RouteService(new LocalStorage(tempDir));
-        service.setActiveGraph(chain, "Live Traceroute (1.1.1.1)", RouteService.NetworkMode.LIVE_PROBE);
+        service.setGraph(chain, "Linear Test Topology");
 
         RouteResult result = service.calculateRoute("H1", "H3");
         assertTrue(result.isRouteFound());
@@ -51,24 +50,6 @@ public class RouteServiceTest {
         assertEquals("R1", records.get(0).getSource());
         assertEquals("R5", records.get(0).getDestination());
         assertEquals("R1 -> R5", records.get(0).getPathText());
-    }
-
-    @Test
-    @DisplayName("Mode change listeners fire only when the mode actually changes")
-    public void testModeChangeListener(@TempDir Path tempDir) {
-        RouteService service = new RouteService(new LocalStorage(tempDir));
-        AtomicInteger fires = new AtomicInteger(0);
-        service.addModeChangeListener(mode -> fires.incrementAndGet());
-
-        NetworkGraph g = service.getActiveGraph();
-        service.setGraph(g, "Same mode", RouteService.NetworkMode.SIMULATION);
-        assertEquals(0, fires.get(), "SIMULATION -> SIMULATION is not a change");
-
-        service.setGraph(g, "Now live", RouteService.NetworkMode.LIVE_PROBE);
-        assertEquals(1, fires.get());
-
-        service.setGraph(g, "Still live", RouteService.NetworkMode.LIVE_PROBE);
-        assertEquals(1, fires.get());
     }
 
     @Test

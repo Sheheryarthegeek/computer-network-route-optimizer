@@ -41,8 +41,8 @@ public class ThemeManager {
 
     /**
      * The scene most recently themed via {@link #applyTheme(Scene)}.
-     * Toggle/set calls that arrive without a scene reference (topbar button,
-     * Configuration page) re-apply the new theme to this scene; without it,
+     * Toggle/set calls that arrive without a scene reference (topbar button)
+     * re-apply the new theme to this scene; without it,
      * switching themes only changed internal state and button labels while
      * the window kept the old stylesheet.
      */

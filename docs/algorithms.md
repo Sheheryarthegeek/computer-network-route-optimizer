@@ -83,22 +83,3 @@ Implemented in `com.cnro.algorithms.GraphTraversal`. Both traversals explore the
 A traversal only reaches the source's connected component. `TraversalResult` therefore also reports the **unreached** routers (in graph order) and `isGraphConnected()`, which the Simulator displays explicitly — a disconnected network is demonstrated, not hidden. Both traversals are covered by `GraphTraversalTest` (11 tests), including exact visit orders on the sample network, the BFS level property, tree-edge validity, and disconnected-graph reporting.
 
 ---
-
-## 4. Dynamic Graph Generation from Traceroute RTT
-
-### The Scientific Distinction: RTT vs Link Latency
-Traceroute measures Round-Trip Time (RTT) from the probe client to each hop $H_i$:
-
-$$RTT(H_i) = t_{\text{forward}}(S \to H_i) + t_{\text{return}}(H_i \to S) + t_{\text{queuing}}$$
-
-Consecutive RTT difference $\Delta RTT = RTT(H_{i+1}) - RTT(H_i)$ is an **estimated link cost**, not exact physical link latency, because:
-1. Routing paths can be asymmetric (the return path from $H_{i+1}$ may differ from $H_i$).
-2. Intermediate routers prioritize forwarding over ICMP generation, adding variable queuing jitter.
-
-### Graph Construction Rules
-1. **Node Generation:** A router vertex $H_i$ is instantiated only if hop $i$ responded with a valid IPv4 address.
-2. **Strict Adjacency:** An undirected edge $(H_i, H_{i+1})$ is created **if and only if** both hop $i$ and hop $i+1$ responded.
-3. **No Cross-Timeout Edges:** If hop $i$ timed out, CNRO **never** invents an edge between $H_{i-1}$ and $H_{i+1}$.
-4. **Estimated Weight Formula:**
-   $$\text{Weight}(H_i, H_{i+1}) = \max\left(0.5, \text{round}(RTT(H_{i+1}) - RTT(H_i), 2)\right)$$
-   If $\Delta RTT \le 0$ due to network jitter, a floor cost of $1.0\text{ ms}$ is assigned.

@@ -8,7 +8,7 @@
 
 A desktop-based **Computer Network Monitoring, Graph Visualization, and Route Optimization Application** developed as a university Data Structures and Algorithms (DSA) project.
 
-Designed with a modern **Linear / Vercel-inspired desktop aesthetic**, CNRO features dual **Dark (Obsidian & Emerald)** and **Light (Paper & Cobalt)** themes, models computer networks as weighted undirected graphs, discovers physical Internet path topologies using real-time traceroute probes with asynchronous reverse DNS PTR intelligence, and computes optimal paths using fundamental graph algorithms.
+Designed with a modern **Linear / Vercel-inspired desktop aesthetic**, CNRO features dual **Dark (Obsidian & Emerald)** and **Light (Paper & Cobalt)** themes, models computer networks as weighted undirected graphs, and computes optimal paths using fundamental graph algorithms. It is a purely educational **simulation** — it does not connect to real network devices or the live internet, exactly as the project proposal specifies.
 
 ---
 
@@ -27,42 +27,36 @@ Designed with a modern **Linear / Vercel-inspired desktop aesthetic**, CNRO feat
 
 ## 🌟 Key Features
 
-### 1. Dual Network Operation Modes
-- **Live Probe Mode:** Actively discovers physical Internet paths via ICMP/UDP traceroutes, measures cumulative RTT, and calculates differential link costs ($\Delta RTT$) without bridging over unresponding hops.
+### 1. Network Simulation Sandbox
 - **Simulation Mode (Offline Viva Sandbox):** Dedicated offline interactive sandbox for viva demonstrations. Load predefined topologies (Campus Backbone, Enterprise WAN, Full Mesh K4), add/remove custom routers and links, tune weights, and execute pathfinding algorithms without internet access.
+- **User-defined networks:** Routers and weighted connections are created by the user and stored in an adjacency-list graph, as required by the project proposal.
 
-### 2. Intelligent Router Identification & Subnet Classification
-- **Asynchronous Reverse DNS (PTR):** Resolves PTR hostnames in background worker threads without blocking UI rendering or traceroute execution.
-- **IETF RFC IP Classification:** Automatically categorizes addresses as Private IPv4 (RFC 1918), CGNAT (RFC 6598), Loopback (RFC 1122), Link-Local (RFC 3927), Public Internet IPv4, or IPv6.
-- **Autonomous System (ASN) & ISP Lookup:** Identifies carrier organizations and Autonomous System Numbers for major public networks (Cloudflare, Google, Lumen, Quad9, GitHub, Vercel) while strictly suppressing external lookups for private/internal IPs.
-- **Friendly Display Labels:** Intelligently labels nodes with descriptive names and hostnames, reserving technical IDs for secondary tooltips and internal graph calculations.
-
-### 3. BFS & DFS Graph Traversals (Connectivity Exploration)
+### 2. BFS & DFS Graph Traversals (Connectivity Exploration)
 - Breadth-First Search (FIFO queue, level-by-level) and Depth-First Search (recursive, branch-first) over the adjacency-list graph, as required by the project proposal — both $O(V + E)$ time, $O(V)$ space.
 - Run them in the **Network Simulator**: the exact visit order is printed, the traversal tree is highlighted on the canvas, and every visited router carries a numbered badge showing its visit step.
 - Disconnected networks are reported honestly: routers a traversal cannot reach are listed by name ("Visited X of Y routers").
 
-### 4. Dijkstra's Shortest Path Algorithm
+### 3. Dijkstra's Shortest Path Algorithm
 - Solves the Single-Source Shortest Path (SSSP) problem with mathematical optimality.
 - Utilizes Java's binary `PriorityQueue` (Min-Heap) for $O((V + E) \log V)$ computational complexity.
 - Visual step-by-step breakdown card displaying individual hop traversals, edge costs, and total path latency.
 
-### 5. Interactive Network Topology Visualizer
+### 4. Interactive Network Topology Visualizer
 - Hardware-accelerated JavaFX `Canvas` with affine transformations for smooth panning and mouse-wheel zooming.
 - Theme-adaptive color rendering for both Dark and Light themes.
 - Active path highlighting with glowing emerald/cyan links and pulsing router node rings.
-- Click-to-inspect nodes and connections with deep IP intelligence, degree count, and neighbor tables.
+- Click-to-inspect nodes and connections with degree count and neighbor tables.
 
-### 6. Modern Linear / Vercel Rebranding & Dual Themes
+### 5. Modern Linear / Vercel Rebranding & Dual Themes
 - **Dark Theme:** High-contrast, minimal obsidian palette (`#0B0F17`, `#0F172A`, `#111827`) with emerald (`#10B981`) and cyan (`#06B6D4`) accents.
 - **Light Theme:** Ultra-clean paper palette (`#F8FAFC`, `#FFFFFF`, `#0F172A`) with cobalt (`#0284C7`) and emerald accents.
 - Seamless theme switching via topbar button or configuration settings with persistent user preference.
 - 3-tier sidebar organization: **WORKSPACE**, **INSIGHTS**, and **SYSTEM**.
 
-### 7. Persistent Route History & CSV Exports
+### 6. Persistent Route History & CSV Exports
 - File-based persistence under `~/.cnro/route_history.csv` saving calculations across sessions.
 - Search and filter records dynamically by source, destination, algorithm, or date.
-- Export calculation histories and raw traceroute hop tables to RFC 4180-compliant CSV files.
+- Export calculation histories to RFC 4180-compliant CSV files, and generate a text audit report of the graph and the selected route.
 
 ---
 
@@ -76,7 +70,6 @@ flowchart LR
     SERVICES <--> ALGORITHMS["Dijkstra & BFS/DFS Engine"]
     SERVICES <--> GRAPH["NetworkGraph (Adjacency List)"]
     SERVICES <--> STORAGE["LocalStorage (CSV)"]
-    SERVICES <--> NETWORKING["TracerouteMonitor & IpIntelligence"]
 ```
 
 For full architectural diagrams, component responsibilities, and data flows, see [docs/architecture.md](docs/architecture.md).
@@ -117,7 +110,7 @@ mvn clean javafx:run
 ```bash
 mvn test
 ```
-The project includes 75 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, BFS/DFS graph traversals, IP classification, traceroute timeout/downstream-hop preservation, cross-platform ping output parsing, configuration persistence, route-history restore, and CSV/report exports.
+The project includes 44 comprehensive JUnit 5 tests covering graph models, Dijkstra optimality, BFS/DFS graph traversals, theme-setting persistence, route-history restore, and CSV/report exports.
 
 ---
 
@@ -134,14 +127,13 @@ computer-network-route-optimizer/
 │   │   │   ├── algorithms/                    # Dijkstra & BFS/DFS traversals
 │   │   │   ├── config/                        # Application configuration & persistence
 │   │   │   ├── data/                          # Predefined sample networks
-│   │   │   ├── graph/                         # Adjacency list & dynamic builders
+│   │   │   ├── graph/                         # Adjacency list graph
 │   │   │   ├── model/                         # Router, Connection, RouteRecord models
-│   │   │   ├── network/                       # Traceroute, IP classification & PTR resolution
 │   │   │   ├── service/                       # RouteService, SimulationTopologyService, ExportService
 │   │   │   ├── storage/                       # Local CSV persistence
-│   │   │   └── ui/                            # ThemeManager, TopologyCanvas, and 9 feature pages
+│   │   │   └── ui/                            # ThemeManager, TopologyCanvas, and 6 feature pages
 │   │   └── resources/css/                     # dashboard.css, theme-dark.css, theme-light.css
-│   └── test/java/com/cnro/                    # 75 JUnit 5 unit and integration tests
+│   └── test/java/com/cnro/                    # 44 JUnit 5 unit and integration tests
 └── docs/                                      # Technical documentation & viva guide
 ```
 

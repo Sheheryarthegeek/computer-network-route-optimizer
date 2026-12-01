@@ -121,9 +121,8 @@ scenario:
       correctly (stylesheets `dashboard.css`, `theme-dark.css` load from
       inside the jar). Toggle the theme — the whole window switches to
       light and back.
-- [ ] **Navigation:** open all 9 pages from the sidebar (Overview,
-      Topology, Route Planner, Live Network,
-      Simulator, Analytics, History, Configuration, About) — no blank
+- [ ] **Navigation:** open all 6 pages from the sidebar (Overview,
+      Topology, Route Planner, Simulator, History, About) — no blank
       pages or freezes.
 - [ ] **Simulation Mode → BFS/DFS:** open *Network Simulator*, pick a
       start router, run **BFS** and **DFS**; the visit order prints and
@@ -131,16 +130,10 @@ scenario:
 - [ ] **Simulation Mode → Dijkstra:** *Solve Shortest Path* shows
       the optimal path and total cost; use **Remove Link** to cut a
       connection and confirm "No path found" for a disconnected pair.
-- [ ] **Configuration & history:** change a setting on the
-      *Configuration* page (e.g. default probe target), restart the app,
-      and confirm it persisted; run a route calculation and confirm it
-      appears on the *Route History* page and survives a restart.
-- [ ] **Live Network Mode (Windows):** run a traceroute to `1.1.1.1`.
-      It uses the built-in Windows `tracert.exe`; hops stream into the
-      table, timed-out hops show as timed out, and downstream hops still
-      appear. Also run a ping measurement. (Requires an internet
-      connection; some corporate/school networks block ICMP — try a
-      phone hotspot if every hop times out.)
+- [ ] **History & theme persistence:** run a route calculation and
+      confirm it appears on the *Route History* page and survives a
+      restart; toggle the theme, restart the app, and confirm the
+      theme persisted.
 - [ ] **Uninstall:** remove via Settings → Apps; shortcuts disappear.
 
 ## 5. Windows-specific notes & troubleshooting
@@ -159,9 +152,6 @@ scenario:
   installed `.exe` from a terminal once and note any error; also check
   `%USERPROFILE%\.cnro\` can be created (heavily locked-down school PCs
   sometimes restrict the profile folder).
-- **Every traceroute hop times out:** the network is blocking ICMP/UDP
-  probes (common on campus networks). The app is fine — test on a home
-  network or hotspot. Simulation Mode works fully offline regardless.
 - **Version bumps:** if `pom.xml` `<version>` changes, update
   `APP_VERSION` at the top of `package-windows.bat` to match (the jar
   file name depends on it).

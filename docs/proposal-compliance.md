@@ -40,19 +40,28 @@ final state.
 | 7 | Run Dijkstra, see optimal path + total cost | ✅ "Solve Shortest Path ⚡" | ✅ |
 | 8 | Disconnect a node and see it unreachable | ⚠️ Only by adding a never-connected router; no remove control | ✅ Remove Router / Remove Link, then Dijkstra reports "No path found" and traversals list the node as unreached |
 
-## Mode separation (unchanged)
+## Scope alignment (updated 2026-12-02)
 
-Traversals, editing, and disconnection live **only in Network
-Simulation Mode**, where the graph is known and user-defined. Live
-Network Mode still only *observes* one traceroute path; it does not
-run BFS/DFS over the internet path. `GraphTraversal` operates on whatever `NetworkGraph` it
-is given, and the only UI wiring is the Simulator page.
+Traversals, editing, and disconnection live in the Network Simulator,
+where the graph is known and user-defined. `GraphTraversal` operates on
+whatever `NetworkGraph` it is given, and the only UI wiring is the
+Simulator page.
+
+Note (2026-12-02): the Live Network mode (real traceroute/ping
+probing), the Network Analytics page, and the Configuration page were
+removed at the project owner's request, because the approved proposal
+explicitly **excludes** real devices, live internet routing, and
+production monitoring — the project is now simulation-only, exactly as
+proposed. Route History and CSV/audit-report export were kept.
 
 ## Test evidence
 
 Full suite after this audit's implementation: **86 tests, 0 failures**
 (75 previous + 11 new `GraphTraversalTest`). Note (2026-12-02): Yen's algorithm and the Alternative Routes page were later removed at the project owner's request — Yen was not a proposal requirement — bringing the suite to **75 tests, 0 failures**, `mvn clean test` →
-BUILD SUCCESS. New tests cover exact BFS/DFS visit orders and parent
+BUILD SUCCESS. A further note (2026-12-02): removing the Live
+Network, Analytics, and Configuration features (see above) removed
+their tests as well, bringing the suite to **44 tests, 0 failures**.
+New tests cover exact BFS/DFS visit orders and parent
 trees on the sample network, the BFS level property, tree-edge
 validity, disconnected-graph unreached reporting, linear chains,
 single-node graphs, invalid-source rejection, and proof that

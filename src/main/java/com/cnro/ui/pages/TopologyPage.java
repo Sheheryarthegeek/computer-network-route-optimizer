@@ -2,7 +2,6 @@ package com.cnro.ui.pages;
 
 import com.cnro.model.Connection;
 import com.cnro.model.Router;
-import com.cnro.network.IpIntelligence;
 import com.cnro.service.RouteService;
 import com.cnro.ui.components.TopologyCanvas;
 import javafx.geometry.Insets;
@@ -49,7 +48,7 @@ public class TopologyPage extends VBox {
         eyebrow.getStyleClass().add("eyebrow");
         Label title = new Label("Network Topology Visualizer");
         title.getStyleClass().add("page-heading");
-        Label sub = new Label("Pan, zoom, and click routers or connections to inspect network characteristics, PTR records, and routing metrics.");
+        Label sub = new Label("Pan, zoom, and click routers or connections to inspect their connections and weights.");
         sub.getStyleClass().add("page-description");
         heading.getChildren().addAll(eyebrow, title, sub);
 
@@ -159,21 +158,12 @@ public class TopologyPage extends VBox {
     }
 
     private void inspectRouter(Router r) {
-        inspectorType.setText(r.isSimulated() ? "SIMULATED ROUTER" : "DISCOVERED INTERNET ROUTER");
+        inspectorType.setText("SIMULATED ROUTER");
         inspectorTitle.setText(r.getId());
 
         inspectorDetails.getChildren().clear();
         inspectorDetails.getChildren().add(createField("Display Name", r.getName() != null ? r.getName() : "—"));
-        inspectorDetails.getChildren().add(createField("Environment Mode", r.isSimulated() ? "Offline Simulation" : "Live Traceroute Probe"));
-
-        if (r.getIntelligence() != null) {
-            IpIntelligence intel = r.getIntelligence();
-            inspectorDetails.getChildren().add(createField("IP Address", intel.getIpAddress()));
-            inspectorDetails.getChildren().add(createField("Classification", intel.getClassification().getDisplayName()));
-            inspectorDetails.getChildren().add(createField("PTR Hostname", intel.getResolvedHostname() != null ? intel.getResolvedHostname() : "Not Assigned"));
-            inspectorDetails.getChildren().add(createField("Organization / ISP", intel.getOrganization() != null ? intel.getOrganization() : "—"));
-            inspectorDetails.getChildren().add(createField("ASN", intel.getAsn() != null ? intel.getAsn() : "—"));
-        }
+        inspectorDetails.getChildren().add(createField("Environment Mode", "Offline Simulation"));
 
         if (routeService.getActiveGraph() != null) {
             int degree = routeService.getActiveGraph().getDegree(r.getId());

@@ -324,3 +324,40 @@ At Sheheryar's request, the working branch was renamed from
 GitHub) so the branch name reads as a normal project branch.
 All commits and content are unchanged by the rename; `main`
 remains untouched.
+
+## 12. Proposal-scope reduction: Live / Analytics / Configuration removed (2026-12-02)
+
+Sheheryar supplied the approved DSA project proposal
+(`DSA_project_proposal.docx`, team: Sheheryar F25CSC043, Hamna
+F25CSC040, Arham F25CSC042). The proposal covers only Graphs, BFS,
+DFS and Dijkstra on a user-defined simulated network, and explicitly
+excludes real devices, live internet routing and production
+monitoring. At his instruction, everything outside that scope that
+the team could not be expected to explain in the viva was removed,
+so the project can be finalized as proposed:
+
+- **Live Network mode removed entirely:** `LiveNetworkPage`, the
+  whole `network/` package (TracerouteMonitor, PingMonitor,
+  IpClassifier/IpClassification, IpIntelligence/IpIntelligenceService,
+  NetworkInfo, NetworkMeasurement), `DynamicGraphBuilder`, the stray
+  live demo mains, and their 27 tests. `Router` no longer carries
+  IpIntelligence; the Topology inspector now shows simulation fields
+  only.
+- **Network Analytics page removed** (density/bottleneck reporting
+  was never in the proposal).
+- **Configuration page removed.** `AppConfig` now persists only the
+  UI theme; the `NetworkMode` enum and mode listeners were removed
+  from `RouteService` (single simulation mode; `setGraph` is 2-arg).
+- **Kept at Sheheryar's explicit instruction:** Route History and
+  CSV export / audit report. `ExportService` keeps routes-CSV and
+  the audit report (graph metrics + links + route analysis); the
+  traceroute-hops CSV and the live-probe report section were removed
+  with the Live feature.
+- About page now has 3 viva panes (graph, adjacency list, Dijkstra);
+  docs and README rewritten to the 6-page simulation-only project
+  (viva-qa renumbered to Q1–Q14).
+
+**Verification:** `mvnw -o clean test` → **44 tests, 0 failures**
+(75 − 27 live tests − 1 AppConfig clamping − 2 export live tests
+− 1 mode-listener test). Full-text search of `src/` for the removed
+features returns no matches outside two historical comments.

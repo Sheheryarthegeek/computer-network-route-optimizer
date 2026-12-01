@@ -1,6 +1,6 @@
 # Automated Testing & Verification Suite
 
-Testing is an essential requirement of the **Computer Network Route Optimizer (CNRO)**. The application features an automated regression test suite built on **JUnit 5**, ensuring mathematical correctness of all graph operations, pathfinding algorithms, input validation, network parsing, and persistence.
+Testing is an essential requirement of the **Computer Network Route Optimizer (CNRO)**. The application features an automated regression test suite built on **JUnit 5**, ensuring mathematical correctness of all graph operations, pathfinding algorithms, input validation, and persistence.
 
 ---
 
@@ -26,23 +26,13 @@ mvnw.cmd test
 [INFO] Running com.cnro.algorithms.GraphTraversalTest
 [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.config.AppConfigTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.cnro.graph.DynamicGraphBuilderTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.graph.NetworkGraphTest
 [INFO] Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.cnro.network.IpClassifierTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.cnro.network.PingMonitorTest
-[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.cnro.network.TracerouteDownstreamTest
-[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
-[INFO] Running com.cnro.network.TracerouteMonitorTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.service.ExportServiceTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.service.RouteServiceTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.service.SimulationTopologyServiceTest
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
 [INFO] Running com.cnro.storage.LocalStorageTest
@@ -50,7 +40,7 @@ mvnw.cmd test
 [INFO] 
 [INFO] Results:
 [INFO] 
-[INFO] Tests run: 75, Failures: 0, Errors: 0, Skipped: 0
+[INFO] Tests run: 44, Failures: 0, Errors: 0, Skipped: 0
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
@@ -80,52 +70,29 @@ mvnw.cmd test
 - `testDisconnectedGraphReturnsNotFound`: Confirms unreachable destinations return `isRouteFound() == false` with infinite cost.
 - `testInvalidInputsThrow`: Rejects null graphs, null IDs, and missing endpoints.
 
-### 2.3 Dynamic Graph Generation (`DynamicGraphBuilderTest.java` - 4 Tests)
-- `testEmptyHops`: Verifies empty hop list returns an empty graph.
-- `testConsecutiveRespondingHops`: Validates vertex and edge generation for consecutive responding hops.
-- `testTimedOutHopsDoNotConnectAcrossGap`: **Critical test:** Verifies that a timed-out intermediate hop excludes itself from graph nodes and **never** creates an edge across the gap.
-- `testEstimatedLinkCost`: Confirms edge weight is calculated from positive RTT delta.
-
-### 2.4 Network Monitoring & Target Validation (`TracerouteMonitorTest.java` - 6 Tests)
-- `testValidTargets`: Verifies valid IPv4 addresses and standard hostnames are accepted.
-- `testInvalidTargetsThrow`: Validates rejection of empty targets and malicious command injection strings (e.g. `;`, `|`).
-- `testParseSubMillisecondHop`: Tests parsing Windows `<1 ms` values into $0.5\text{ ms}$.
-- `testParseStandardHop`: Tests parsing multi-probe latency outputs into accurate averages.
-- `testParseTimedOutHop`: Tests parsing `* * * Request timed out.` into `responded = false`.
-- `testNetworkMeasurementAnalytics`: Validates min, max, jitter, and response rate calculations.
-
-### 2.5 Persistence & Storage (`LocalStorageTest.java` - 2 Tests)
+### 2.3 Persistence & Storage (`LocalStorageTest.java` - 2 Tests)
 - `testAppendAndLoadRoutes`: Appends records to a temporary CSV file and verifies exact deserialization.
 - `testClearHistory`: Confirms purging the history file removes all persisted records.
 
-### 2.6 Cross-Platform Ping Parsing (`PingMonitorTest.java` - 7 Tests)
-- Parses the Windows dialect (`Received = n`, `Average = nms`) and the Linux dialect (`n received`, `rtt min/avg/max/mdev`) into identical `PingStats`.
-- All-timeout output in both dialects yields `received = 0` and latency `-1` — no latency is ever invented for an unreachable target.
-- Truncated output with visible per-reply times but no statistics block still reports reachability, recovering the count and average from the replies.
-- Targets that look like ping flags (leading `-`) are rejected before any process is started.
-
-### 2.7 Timeout & Downstream Preservation (`TracerouteDownstreamTest.java` - 4 Tests)
-- Full Windows `tracert` and Linux `traceroute` transcripts with a mid-path timeout: every hop is parsed in order, including all hops *after* the silent one.
-- Graph construction over `[responded, timeout, responded, responded]` keeps all three responding routers, creates the real post-gap edge, and creates **no** edge across the gap.
-
-### 2.8 Route Service Behaviour (`RouteServiceTest.java` - 6 Tests)
-- A linear live-style graph returns the single real Dijkstra route with its correct total cost.
+### 2.4 Route Service Behaviour (`RouteServiceTest.java` - 5 Tests)
+- A linear graph returns the single real Dijkstra route with its correct total cost.
 - Successful calculations are appended to persistent history.
-- Mode-change listeners fire only on an actual mode change.
 - History restore revalidates the stored path against the *current* graph and recomputes its cost from current edge weights (a deliberately corrupted stored cost of `999` restores as the true `22.0`); paths from a different topology are refused.
 
-### 2.9 Configuration (`AppConfigTest.java` - 4 Tests)
-- Full save/reload round-trip of every setting through `LocalStorage`.
-- Numeric settings are clamped (`maxHops` $1..30$, `timeoutMs` $200..5000$, `pingCount` $1..10$); a fresh directory yields the documented defaults; null storage is tolerated.
+### 2.5 Settings (`AppConfigTest.java` - 3 Tests)
+- The theme setting survives a full save/reload round-trip through `LocalStorage`; a fresh directory yields the documented default (`DARK`); null storage is tolerated.
 
-### 2.10 Graph Traversals (`GraphTraversalTest.java` - 11 Tests)
+### 2.6 Graph Traversals (`GraphTraversalTest.java` - 11 Tests)
 - Exact BFS visit order on the sample network from R1 (`R1, R2, R4, R5, R3`) and from R3; exact DFS order from R1 (`R1, R2, R3, R5, R4`), with parent-map assertions for both trees.
 - BFS level property: hop-depth along the parent chain is non-decreasing in visit order.
 - Every traversal-tree edge is verified to be a real connection in the graph; a traversal tree over $n$ visited nodes has exactly $n-1$ edges.
 - Disconnected graph (two components + one isolated router): only the source component is visited and the rest are reported unreached, for both BFS and DFS.
 - Linear chain, single-router graph, invalid/null source rejection, and proof that traversals ignore weights (adjacency order decides).
 
-### 2.11 Exports (`ExportServiceTest.java` - 6 Tests)
-- Routes CSV header and quoted rows; hops CSV exports timed-out hops as `TIMED_OUT` instead of dropping them.
-- Audit report contains graph metrics and the route summary, and states plainly when no live measurement exists.
+### 2.7 Exports (`ExportServiceTest.java` - 4 Tests)
+- Routes CSV header and quoted rows.
+- Audit report contains graph metrics and the route summary.
 - Embedded quotes in CSV fields are escaped by doubling; a null target file is rejected.
+
+### 2.8 Simulation Topologies (`SimulationTopologyServiceTest.java` - 3 Tests)
+- Every preset topology (Campus Backbone, Enterprise WAN, Full Mesh K4) loads with its documented router/link counts and is fully routable by Dijkstra.

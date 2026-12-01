@@ -140,7 +140,7 @@ public class NetworkSimulatorPage extends VBox {
         adoptBtn.getStyleClass().add("calculate-button");
         adoptBtn.setStyle("-fx-border-color: #10B981; -fx-text-fill: #10B981;");
         adoptBtn.setOnAction(e -> {
-            routeService.setActiveGraph(simulatedGraph, "Simulation (" + simulatedGraph.getRouterCount() + " Nodes)", RouteService.NetworkMode.SIMULATION);
+            routeService.setActiveGraph(simulatedGraph, "Simulation (" + simulatedGraph.getRouterCount() + " Nodes)");
             setFeedback("Simulated graph pushed to active application workspace!");
         });
 

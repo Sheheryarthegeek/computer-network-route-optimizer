@@ -4,7 +4,6 @@ import com.cnro.algorithms.RouteResult;
 import com.cnro.graph.NetworkGraph;
 import com.cnro.model.Connection;
 import com.cnro.model.RouteRecord;
-import com.cnro.network.NetworkMeasurement;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -16,7 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * Service to export route records and network measurements to CSV and comprehensive audit reports.
+ * Service to export route records to CSV and generate audit reports.
  */
 public class ExportService {
 
@@ -54,43 +53,11 @@ public class ExportService {
     }
 
     /**
-     * Exports traceroute hops to a designated CSV file.
-     */
-    public void exportHopsToCsv(NetworkMeasurement measurement, File targetFile) throws IOException {
-        if (targetFile == null) {
-            throw new IllegalArgumentException("Target file cannot be null.");
-        }
-
-        try (BufferedWriter writer = new BufferedWriter(new FileWriter(targetFile, StandardCharsets.UTF_8))) {
-            writer.write("HopNumber,IPAddress,LatencyMs,Status,Target,Timestamp");
-            writer.newLine();
-
-            if (measurement != null && measurement.getHops() != null) {
-                String target = escapeCsv(measurement.getTarget());
-                String time = measurement.getTimestamp().format(TIMESTAMP_FORMAT);
-
-                for (NetworkMeasurement.Hop hop : measurement.getHops()) {
-                    writer.write(String.format("%d,\"%s\",%.2f,\"%s\",\"%s\",\"%s\"",
-                            hop.getHopNumber(),
-                            escapeCsv(hop.getIpAddress()),
-                            hop.getLatencyMs(),
-                            hop.hasResponded() ? "RESPONDED" : "TIMED_OUT",
-                            target,
-                            time
-                    ));
-                    writer.newLine();
-                }
-            }
-        }
-    }
-
-    /**
      * Generates a formal Network Audit & Optimization Report in structured text format.
      */
     public String generateNetworkAuditReport(
             NetworkGraph graph,
-            RouteResult selectedRoute,
-            NetworkMeasurement lastMeasurement) {
+            RouteResult selectedRoute) {
 
         StringBuilder sb = new StringBuilder();
         sb.append("=================================================================\n");
@@ -125,18 +92,6 @@ public class ExportService {
         }
         sb.append("\n");
 
-        sb.append("4. LIVE NETWORK PROBE SUMMARY\n");
-        if (lastMeasurement != null) {
-            sb.append("   - Target Probe Address     : ").append(lastMeasurement.getTarget()).append("\n");
-            sb.append("   - Target Reachability      : ").append(lastMeasurement.isReachable() ? "REACHABLE" : "UNREACHABLE").append("\n");
-            sb.append("   - Total Observed Hops      : ").append(lastMeasurement.getHops().size()).append("\n");
-            sb.append("   - Responding Routers       : ").append(lastMeasurement.getRespondingHopCount()).append("\n");
-            sb.append("   - Dropped / Timed-Out Hops : ").append(lastMeasurement.getTimedOutHopCount()).append("\n");
-            sb.append("   - Average Observed RTT     : ").append(String.format("%.2f ms", lastMeasurement.getAverageLatencyMs())).append("\n");
-            sb.append("   - Jitter / Latency Var.    : ").append(String.format("%.2f ms", lastMeasurement.getJitterMs())).append("\n");
-        } else {
-            sb.append("   - No live measurement collected in current session.\n");
-        }
         sb.append("=================================================================\n");
         sb.append("                   END OF CNRO AUDIT REPORT                      \n");
         sb.append("=================================================================\n");

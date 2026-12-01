@@ -1,12 +1,9 @@
 package com.cnro.model;
 
-import com.cnro.network.IpIntelligence;
-
 import java.util.Objects;
 
 /**
- * Represents a router node in the network graph.
- * Supports both simulated graph nodes and live discovered router hops.
+ * Represents a router node in the simulated network graph.
  */
 public class Router {
 
@@ -14,21 +11,20 @@ public class Router {
     private final String name;
     private final String ipAddress;
     private final boolean simulated;
-    private volatile IpIntelligence intelligence;
 
     public Router(String id, String name) {
-        this(id, name, null, true, null);
+        this(id, name, null, true);
     }
 
     public Router(String id, String name, String ipAddress) {
-        this(id, name, ipAddress, true, null);
+        this(id, name, ipAddress, true);
     }
 
     public Router(String id, String name, boolean simulated) {
-        this(id, name, null, simulated, null);
+        this(id, name, null, simulated);
     }
 
-    public Router(String id, String name, String ipAddress, boolean simulated, IpIntelligence intelligence) {
+    public Router(String id, String name, String ipAddress, boolean simulated) {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Router ID cannot be null or empty.");
         }
@@ -36,7 +32,6 @@ public class Router {
         this.name = (name == null || name.isBlank()) ? this.id : name.trim();
         this.ipAddress = ipAddress != null ? ipAddress.trim() : "";
         this.simulated = simulated;
-        this.intelligence = intelligence;
     }
 
     public String getId() {
@@ -55,21 +50,10 @@ public class Router {
         return simulated;
     }
 
-    public IpIntelligence getIntelligence() {
-        return intelligence;
-    }
-
-    public void setIntelligence(IpIntelligence intelligence) {
-        this.intelligence = intelligence;
-    }
-
     /**
      * User-friendly label for topology rendering and lists.
      */
     public String getDisplayLabel() {
-        if (intelligence != null && intelligence.getFriendlyLabel() != null && !intelligence.getFriendlyLabel().isBlank()) {
-            return intelligence.getFriendlyLabel();
-        }
         return name;
     }
 
