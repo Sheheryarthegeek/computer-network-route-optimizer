@@ -87,15 +87,11 @@ public class AboutPage extends VBox {
                         "Dijkstra's Algorithm solves the Single-Source Shortest Path (SSSP) problem on weighted graphs with non-negative edge weights using a greedy strategy.\n\n" +
                         "A naive Dijkstra implementation scans all vertices in O(V) time to find the unvisited node with minimum distance, leading to O(V²) complexity. By using a Binary Min-Heap (PriorityQueue in Java), extracting the minimum distance node takes O(log V) time, and updating distances (edge relaxation) takes O(E log V). This reduces total time complexity to O((V + E) log V)."),
 
-                qPane("4. What is Yen's K-Shortest Loopless Paths Algorithm?",
-                        "Yen's algorithm computes ranked alternative routes (1st, 2nd, ..., Kth shortest) without cycles. It works by branching off previously discovered paths at various 'spur nodes'.\n\n" +
-                        "The candidate path is divided into a 'root path' (from source to spur node) and a 'spur path' (calculated by Dijkstra on a temporary subgraph where previously used edges sharing the same root are banned). Node banning prevents cycles. The best candidate is selected using a priority queue, guaranteeing optimal fallback ranking."),
-
-                qPane("5. What is traceroute, and why do some intermediate hops time out?",
+                qPane("4. What is traceroute, and why do some intermediate hops time out?",
                         "Traceroute discovers network routes by sending packets with incrementing IP Time-to-Live (TTL) values. When a router receives a packet with TTL=1, it decrements the TTL to 0, drops the packet, and sends back an ICMP 'Time Exceeded' message revealing its IP.\n\n" +
                         "Timeouts ('Request timed out' or '*') occur because many enterprise and backbone network routers configure ICMP rate-limiting or firewall policies to drop ICMP packets for security and CPU protection. A timeout does not mean the router or destination is down, but that the router declined to send an ICMP reply."),
 
-                qPane("6. What is Round-Trip Time (RTT), and how does it differ from physical link latency?",
+                qPane("5. What is Round-Trip Time (RTT), and how does it differ from physical link latency?",
                         "RTT is the total cumulative time taken for a packet to travel from the source host to the target and back. Traceroute measures end-to-end RTT from the client to each respective hop.\n\n" +
                         "Link latency is the one-way delay across a single physical wire between two adjacent routers. The difference between consecutive RTTs is an *approximate estimated link cost*, not exact physical link latency, due to queuing delays, asymmetric routing, and return path variations.")
         );

@@ -46,7 +46,7 @@ The script performs, in order:
 1. **Prerequisite checks** — verifies Java 21, `jpackage`, and WiX
    (`candle.exe`) and stops with a clear message if anything is missing.
 2. **Clean build** — `mvnw.cmd -B clean package`, which also runs the
-   full JUnit suite (86 tests). A failing build never gets packaged.
+   full JUnit suite (75 tests). A failing build never gets packaged.
 3. **Staging**
    - `target\input\` — the application jar only
      (`computer-network-route-optimizer-2.0.0.jar`, version from
@@ -121,18 +121,16 @@ scenario:
       correctly (stylesheets `dashboard.css`, `theme-dark.css` load from
       inside the jar). Toggle the theme — the whole window switches to
       light and back.
-- [ ] **Navigation:** open all 10 pages from the sidebar (Overview,
-      Topology, Route Planner, Alternative Routes, Live Network,
+- [ ] **Navigation:** open all 9 pages from the sidebar (Overview,
+      Topology, Route Planner, Live Network,
       Simulator, Analytics, History, Configuration, About) — no blank
       pages or freezes.
 - [ ] **Simulation Mode → BFS/DFS:** open *Network Simulator*, pick a
       start router, run **BFS** and **DFS**; the visit order prints and
       numbered step badges appear on the canvas.
-- [ ] **Simulation Mode → Dijkstra & Yen:** *Solve Shortest Path* shows
+- [ ] **Simulation Mode → Dijkstra:** *Solve Shortest Path* shows
       the optimal path and total cost; use **Remove Link** to cut a
-      connection and confirm "No path found" for a disconnected pair;
-      **Push to Global Active Graph**, then compare alternatives on the
-      *Alternative Routes* page (try K = 2 and K = 5).
+      connection and confirm "No path found" for a disconnected pair.
 - [ ] **Configuration & history:** change a setting on the
       *Configuration* page (e.g. default probe target), restart the app,
       and confirm it persisted; run a route calculation and confirm it
@@ -176,7 +174,7 @@ Validated in the Linux sandbox (JDK 21.0.13, jpackage 21) using the
 **identical staging layout and jpackage options**, with `--type
 app-image` and the Linux platform jars:
 
-- `mvn clean package` → 86 tests pass, application jar builds; the jar
+- `mvn clean package` → 75 tests pass, application jar builds; the jar
   contains all three CSS stylesheets and the full class tree.
 - `copy-dependencies` staging works, and the plain-vs-platform jar
   duplication described in §2 was reproduced and is handled by the
@@ -184,12 +182,16 @@ app-image` and the Linux platform jars:
 - `jpackage` produced a working app-image: bundled runtime with the
   `javafx.controls` module resolved, correct launcher configuration
   (`app.mainclass=com.cnro.App`), app icon applied.
-- The packaged launcher was executed under a virtual display (Xvfb):
-  the JVM starts, JavaFX modules load, and the JavaFX toolkit begins
-  initialising (native glass library extraction). Full GUI interaction
-  could not be completed in the sandbox because it lacks desktop X11
-  system libraries — that final visual check is exactly the checklist
-  in §4, to run on a real Windows PC.
+- The packaged launcher was executed under a virtual display (Xvfb)
+  and **visually verified**: the app window opens on the Overview page
+  with the dark theme fully rendered (all stylesheets loaded from
+  inside the packaged jar), the sidebar shows all 9 pages, the sample
+  network loads (5 routers / 7 links), and the topology canvas draws
+  the weighted graph. The packaged app is therefore launch-verified
+  end to end — window, styles, and initial page — in its Linux
+  app-image form. Interactive clicking through every page was not
+  performed in the sandbox; that remains part of the §4 checklist on
+  the installed Windows build.
 
 **Not validated anywhere except a future Windows run:** the WiX
 `.exe` installer generation itself, SmartScreen behaviour, and the

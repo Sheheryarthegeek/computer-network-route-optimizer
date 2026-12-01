@@ -23,9 +23,9 @@ final state.
 | 9 | User selection of source and destination | ✅ COMPLETE | `ui/pages/RoutePlannerPage.java` source/destination combos; Simulator solve-card combos | ✅ |
 | 10 | Display of selected path and total cost | ✅ COMPLETE | Route Planner: per-hop step rows + total cost label; Simulator: `resultSummaryLabel` ("Found: … Total Cost: …"); canvas route highlight | ✅ |
 | 11 | Input validation | ✅ COMPLETE | `NetworkGraph` throws on null/duplicate/self-loop/negative weight; Simulator rejects empty/duplicate IDs, non-numeric or ≤ 0 weights with feedback; `network/TracerouteMonitor.java#validateTarget`; `DijkstraTest#testInvalidInputsThrow` | ✅ |
-| 12 | Unreachable destinations & disconnected graphs | ⚠️ PARTIALLY COMPLETE | Handling existed (`RouteResult.notFound`, "No path found" UI, `DijkstraTest#testDisconnectedGraphReturnsNotFound`, `AlternativeRoutesTest#testUnreachableReturnsEmpty`) — but **no UI control could disconnect a node**: `NetworkGraph#removeRouter/#removeConnection` had zero UI callers | ✅ Simulator gained **Remove Router 🗑** and **Remove Link ✂**; BFS/DFS additionally report unreached routers by name |
-| 13 | Testing with multiple sample networks | ✅ COMPLETE | `data/SampleNetwork.java` (5-node) + `SimulationTopologyService` presets (Campus Backbone, Enterprise WAN, Mesh K4); `SimulationTopologyServiceTest`, `DijkstraTest`, `AlternativeRoutesTest` run against several distinct graphs | ✅ |
-| 14 | Documentation of time & space complexity | ⚠️ PARTIALLY COMPLETE | `docs/algorithms.md` documented the graph, Dijkstra $O((V{+}E)\log V)$ / $O(V)$, and Yen — but BFS/DFS complexity was absent because the algorithms were | ✅ `docs/algorithms.md` §4 documents BFS & DFS: $O(V + E)$ time, $O(V)$ space each |
+| 12 | Unreachable destinations & disconnected graphs | ⚠️ PARTIALLY COMPLETE | Handling existed (`RouteResult.notFound`, "No path found" UI, `DijkstraTest#testDisconnectedGraphReturnsNotFound`, `DijkstraTest#testDisconnectedGraphReturnsNotFound`) — but **no UI control could disconnect a node**: `NetworkGraph#removeRouter/#removeConnection` had zero UI callers | ✅ Simulator gained **Remove Router 🗑** and **Remove Link ✂**; BFS/DFS additionally report unreached routers by name |
+| 13 | Testing with multiple sample networks | ✅ COMPLETE | `data/SampleNetwork.java` (5-node) + `SimulationTopologyService` presets (Campus Backbone, Enterprise WAN, Mesh K4); `SimulationTopologyServiceTest` and `DijkstraTest` run against several distinct graphs | ✅ |
+| 14 | Documentation of time & space complexity | ⚠️ PARTIALLY COMPLETE | `docs/algorithms.md` documented the graph, Dijkstra $O((V{+}E)\log V)$ / $O(V)$, — but BFS/DFS complexity was absent because the algorithms were | ✅ `docs/algorithms.md` §3 documents BFS & DFS: $O(V + E)$ time, $O(V)$ space each |
 
 ## Practical verification (can a user actually do it?)
 
@@ -39,21 +39,19 @@ final state.
 | 6 | Run DFS and see the traversal order | ❌ No DFS existed | ✅ "Run DFS 🌲": e.g. `R1 -> R2 -> R3 -> R5 -> R4` on the sample network |
 | 7 | Run Dijkstra, see optimal path + total cost | ✅ "Solve Shortest Path ⚡" | ✅ |
 | 8 | Disconnect a node and see it unreachable | ⚠️ Only by adding a never-connected router; no remove control | ✅ Remove Router / Remove Link, then Dijkstra reports "No path found" and traversals list the node as unreached |
-| 9 | Compare alternative routes (Yen) | ✅ "Push to Global Active Graph ⇄" → Alternative Routes page (K selector honoured) | ✅ |
 
 ## Mode separation (unchanged)
 
 Traversals, editing, and disconnection live **only in Network
 Simulation Mode**, where the graph is known and user-defined. Live
 Network Mode still only *observes* one traceroute path; it does not
-run BFS/DFS over the internet path or claim alternative internet
-routes exist. `GraphTraversal` operates on whatever `NetworkGraph` it
+run BFS/DFS over the internet path. `GraphTraversal` operates on whatever `NetworkGraph` it
 is given, and the only UI wiring is the Simulator page.
 
 ## Test evidence
 
 Full suite after this audit's implementation: **86 tests, 0 failures**
-(75 previous + 11 new `GraphTraversalTest`), `mvn clean test` →
+(75 previous + 11 new `GraphTraversalTest`). Note (2026-12-02): Yen's algorithm and the Alternative Routes page were later removed at the project owner's request — Yen was not a proposal requirement — bringing the suite to **75 tests, 0 failures**, `mvn clean test` →
 BUILD SUCCESS. New tests cover exact BFS/DFS visit orders and parent
 trees on the sample network, the BFS level property, tree-edge
 validity, disconnected-graph unreached reporting, linear chains,

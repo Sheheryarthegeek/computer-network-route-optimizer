@@ -16,40 +16,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@DisplayName("RouteService Tests (K plumbing, mode listeners, history restore)")
+@DisplayName("RouteService Tests (mode listeners, history restore)")
 public class RouteServiceTest {
 
     @Test
-    @DisplayName("calculateRoute honours the requested k for alternatives")
-    public void testCalculateRouteHonoursK(@TempDir Path tempDir) {
-        RouteService service = new RouteService(new LocalStorage(tempDir));
-
-        // Sample network R1 -> R5 has exactly 5 loopless paths.
-        service.calculateRoute("R1", "R5", 5);
-        assertEquals(5, service.getCurrentAlternatives().size());
-
-        service.calculateRoute("R1", "R5", 2);
-        assertEquals(2, service.getCurrentAlternatives().size());
-
-        // The 2-argument overload keeps the documented default of 3.
-        service.calculateRoute("R1", "R5");
-        assertEquals(3, service.getCurrentAlternatives().size());
-    }
-
-    @Test
-    @DisplayName("k is clamped to the supported range instead of failing")
-    public void testCalculateRouteClampsK(@TempDir Path tempDir) {
-        RouteService service = new RouteService(new LocalStorage(tempDir));
-        service.calculateRoute("R1", "R5", 0);
-        assertEquals(1, service.getCurrentAlternatives().size());
-        service.calculateRoute("R1", "R5", 500);
-        assertEquals(5, service.getCurrentAlternatives().size(),
-                "Only the 5 real loopless paths may be returned");
-    }
-
-    @Test
-    @DisplayName("Linear live-style graph: exactly one alternative, never invented")
-    public void testLinearGraphSingleAlternative(@TempDir Path tempDir) {
+    @DisplayName("Linear live-style graph: Dijkstra returns the single real route")
+    public void testLinearGraphSingleRoute(@TempDir Path tempDir) {
         NetworkGraph chain = new NetworkGraph();
         chain.addRouter(new Router("H1", "Hop 1", "192.168.1.1", false, null));
         chain.addRouter(new Router("H2", "Hop 2", "10.0.0.1", false, null));
@@ -60,10 +32,10 @@ public class RouteServiceTest {
         RouteService service = new RouteService(new LocalStorage(tempDir));
         service.setActiveGraph(chain, "Live Traceroute (1.1.1.1)", RouteService.NetworkMode.LIVE_PROBE);
 
-        RouteResult result = service.calculateRoute("H1", "H3", 5);
+        RouteResult result = service.calculateRoute("H1", "H3");
         assertTrue(result.isRouteFound());
         assertEquals(13.0, result.getTotalCost(), 0.001);
-        assertEquals(1, service.getCurrentAlternatives().size());
+        assertEquals("H1 -> H2 -> H3", result.getPathString());
     }
 
     @Test

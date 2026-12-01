@@ -271,3 +271,56 @@ sandbox gap, not a packaging defect. The WiX .exe generation and the
 installed-app experience can only be verified on Windows, per the
 checklist in docs/packaging-windows.md §4. No application source code
 was changed for packaging.
+
+**Validation addendum (same day, 15:52 PKT):** after the sandbox's
+X11 libraries finished installing, the packaged Linux app-image was
+relaunched under Xvfb and **visually verified via screenshot**: the
+Overview page renders fully in the dark theme (CSS loaded from the
+packaged jar), sidebar lists all 10 pages, sample network shows
+5 routers / 7 links, topology canvas draws the weighted graph.
+Screenshot kept outside the repo at
+~/workspace/cnro-packaging-check/packaged-app-overview.png. This
+upgrades the earlier "toolkit begins initialising" result; the WiX
+.exe generation and installed-app checks remain Windows-only (§4
+checklist in docs/packaging-windows.md).
+
+## 10. Yen's algorithm removal (2026-12-02)
+
+At Sheheryar's request ("Sirf Yen remove karo, baqi sab rehne do"),
+Yen's K-shortest paths and everything exclusively tied to it were
+removed; all other features (Live Network Mode, Analytics, History,
+Exports, Configuration) were kept unchanged.
+
+**Removed:**
+- `algorithms/AlternativeRoutes.java` (Yen implementation) and the
+  stray `com.cnro.AlternativeRoutesTest` main-class demo.
+- `ui/pages/AlternativeRoutesPage.java`; sidebar entry and page
+  registration in `App.java` (sidebar now has 9 pages).
+- Overview page's "Alternative Routes (Yen's Algorithm)" panel.
+- `RouteService`: `AlternativeRoutes` field, `currentAlternatives`,
+  `DEFAULT_ALTERNATIVES_K` / `MAX_ALTERNATIVES_K`, the
+  `calculateRoute(src, dst, k)` overload, and
+  `getCurrentAlternatives()`. `calculateRoute(src, dst)` now runs
+  Dijkstra only.
+- About page Yen Q&A pane (remaining panes renumbered).
+- Tests: `AlternativeRoutesTest` (6), `YenLinearTopologyTest` (3),
+  and the two K-plumbing tests in `RouteServiceTest`;
+  `SimulationTopologyServiceTest` now asserts Dijkstra routability
+  instead of Yen path counts.
+- Docs: README, algorithms.md, architecture.md, user-guide.md,
+  viva-qa.md (Yen questions removed, rest renumbered to Q1–Q22),
+  testing.md, packaging-windows.md, and proposal-compliance.md
+  cleaned of Yen as a current feature (proposal-compliance keeps a
+  dated note, since its audit table is a historical record).
+
+**Verification:** `mvnw -o clean test` → **75 tests, 0 failures**
+(86 − 11 Yen-related tests). A full-text search of `src/` for
+"Yen" / "AlternativeRoutes" returns no matches.
+
+## 11. Branch rename (2026-12-02)
+
+At Sheheryar's request, the working branch was renamed from
+`muse/cnro-completion` to `feature/cnro-final` (locally and on
+GitHub) so the branch name reads as a normal project branch.
+All commits and content are unchanged by the rename; `main`
+remains untouched.

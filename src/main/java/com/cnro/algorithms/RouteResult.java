@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Encapsulates the outcome of a shortest-path or alternative route calculation.
+ * Encapsulates the outcome of a shortest-path calculation.
  */
 public class RouteResult {
 

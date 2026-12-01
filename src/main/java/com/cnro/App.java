@@ -76,7 +76,6 @@ public class App extends Application {
         cachedPages.put("overview", new OverviewPage(routeService));
         cachedPages.put("topology", new TopologyPage(routeService));
         cachedPages.put("planner", new RoutePlannerPage(routeService));
-        cachedPages.put("alternatives", new AlternativeRoutesPage(routeService));
         cachedPages.put("live", new LiveNetworkPage(routeService, appConfig));
         cachedPages.put("simulator", new NetworkSimulatorPage(routeService));
         cachedPages.put("analytics", new NetworkAnalyticsPage(routeService));
@@ -135,7 +134,6 @@ public class App extends Application {
         Button btnOverview = createNavButton("overview", "▦", "Overview", true);
         Button btnTopology = createNavButton("topology", "⌘", "Network Topology", false);
         Button btnPlanner = createNavButton("planner", "⇄", "Route Planner", false);
-        Button btnAlternatives = createNavButton("alternatives", "⑂", "Alternative Routes", false);
         Button btnLive = createNavButton("live", "◎", "Live Network", false);
         Button btnSimulator = createNavButton("simulator", "🧪", "Network Simulator", false);
 
@@ -156,7 +154,6 @@ public class App extends Application {
         btnOverview.setOnAction(e -> navigateTo("overview", "Network Overview", "Monitor infrastructure and calculate efficient paths"));
         btnTopology.setOnAction(e -> navigateTo("topology", "Network Topology", "Inspect network vertices, links, and interactive graph structures"));
         btnPlanner.setOnAction(e -> navigateTo("planner", "Route Planner", "Calculate lowest-cost shortest paths using Dijkstra's algorithm"));
-        btnAlternatives.setOnAction(e -> navigateTo("alternatives", "Alternative Routes", "Compare ranked loopless backup paths via Yen's K-shortest algorithm"));
         btnLive.setOnAction(e -> navigateTo("live", "Live Network Monitoring", "Discover real network router hops and measure live latency"));
         btnSimulator.setOnAction(e -> navigateTo("simulator", "Network Simulation Sandbox", "Design custom offline topologies, test edge cases, and simulate algorithms"));
 
@@ -195,7 +192,6 @@ public class App extends Application {
                 btnOverview,
                 btnTopology,
                 btnPlanner,
-                btnAlternatives,
                 btnLive,
                 btnSimulator,
                 sectionInsights,

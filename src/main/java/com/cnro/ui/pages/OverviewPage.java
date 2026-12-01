@@ -16,8 +16,6 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
-import java.util.List;
-
 /**
  * Overview Operations Dashboard page.
  */
@@ -38,7 +36,6 @@ public class OverviewPage extends VBox {
     private ComboBox<String> destinationCombo;
 
     private TopologyCanvas canvas;
-    private VBox alternativesContainer;
 
     public OverviewPage(RouteService routeService) {
         this.routeService = routeService;
@@ -88,10 +85,7 @@ public class OverviewPage extends VBox {
         // Route Planner Panel
         VBox plannerPanel = buildRoutePlannerPanel();
 
-        // Alternative Routes Panel
-        VBox alternativesPanel = buildAlternativesPanel();
-
-        getChildren().addAll(introText, metrics, workspace, plannerPanel, alternativesPanel);
+        getChildren().addAll(introText, metrics, workspace, plannerPanel);
     }
 
     private VBox metricCard(String index, String title, String initialVal, String footText, String glyph, java.util.function.Consumer<Label> valBinder) {
@@ -268,25 +262,6 @@ public class OverviewPage extends VBox {
         return panel;
     }
 
-    private VBox buildAlternativesPanel() {
-        VBox panel = new VBox(14);
-        panel.setPadding(new Insets(20));
-        panel.getStyleClass().add("surface-panel");
-
-        Label title = new Label("Alternative Routes (Yen's Algorithm)");
-        title.getStyleClass().add("panel-heading");
-        Label sub = new Label("Ranked loopless backup paths computed dynamically");
-        sub.getStyleClass().add("panel-subtitle");
-
-        alternativesContainer = new VBox(10);
-        Label empty = new Label("Run a route calculation to compare alternative paths.");
-        empty.getStyleClass().add("route-summary");
-        alternativesContainer.getChildren().add(empty);
-
-        panel.getChildren().addAll(title, sub, alternativesContainer);
-        return panel;
-    }
-
     private void calculateCurrentRoute() {
         String src = sourceCombo.getValue();
         String dst = destinationCombo.getValue();
@@ -357,66 +332,12 @@ public class OverviewPage extends VBox {
             selectedRouteVal.setText("No route selected");
             selectedCostVal.setText("—");
             selectedHopsVal.setText("—");
-            alternativesContainer.getChildren().clear();
-            Label empty = new Label("Calculate a route to view alternative path comparison.");
-            empty.getStyleClass().add("route-summary");
-            alternativesContainer.getChildren().add(empty);
             return;
         }
 
         selectedRouteVal.setText(route.getPath().get(0).getId() + " → " + route.getPath().get(route.getPath().size() - 1).getId());
         selectedCostVal.setText(String.format("%.2f", route.getTotalCost()));
         selectedHopsVal.setText(String.valueOf(route.getHopCount()));
-
-        displayAlternatives(routeService.getCurrentAlternatives());
-    }
-
-    private void displayAlternatives(List<RouteResult> routes) {
-        alternativesContainer.getChildren().clear();
-        if (routes == null || routes.isEmpty()) {
-            Label empty = new Label("No alternative paths found for this source-destination pair.");
-            empty.getStyleClass().add("route-summary");
-            alternativesContainer.getChildren().add(empty);
-            return;
-        }
-
-        for (int i = 0; i < routes.size(); i++) {
-            RouteResult alt = routes.get(i);
-            final int rank = i + 1;
-
-            VBox card = new VBox(6);
-            card.setPadding(new Insets(12));
-            card.getStyleClass().add("route-card");
-            if (i == 0) {
-                card.getStyleClass().add("route-card-best");
-            }
-            card.setStyle("-fx-background-radius: 8; -fx-border-radius: 8;");
-
-            HBox top = new HBox();
-            top.setAlignment(Pos.CENTER_LEFT);
-            Label rankLabel = new Label(i == 0 ? "★ OPTIMAL (ROUTE 1)" : "ALTERNATIVE " + rank + " (+" + String.format("%.1f", alt.getCostDeltaPercent()) + "%)");
-            rankLabel.getStyleClass().add(i == 0 ? "route-rank-best" : "route-rank-muted");
-            rankLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 10px;");
-            Region sp = new Region();
-            HBox.setHgrow(sp, Priority.ALWAYS);
-            Label cost = new Label("COST: " + String.format("%.2f", alt.getTotalCost()) + "  |  HOPS: " + alt.getHopCount());
-            cost.getStyleClass().add("route-card-cost");
-            cost.setStyle("-fx-font-size: 11px; -fx-font-weight: bold;");
-            top.getChildren().addAll(rankLabel, sp, cost);
-
-            Label pathLabel = new Label(alt.getPathString());
-            pathLabel.getStyleClass().add("route-card-path");
-            pathLabel.setStyle("-fx-font-size: 13px; -fx-font-weight: bold;");
-
-            Button pick = new Button("Visualize Route  ↗");
-            pick.getStyleClass().add("calculate-button");
-            pick.setOnAction(e -> {
-                routeService.setCurrentRoute(alt);
-            });
-
-            card.getChildren().addAll(top, pathLabel, pick);
-            alternativesContainer.getChildren().add(card);
-        }
     }
 
     private Label fieldLabel(String text) {

@@ -63,56 +63,28 @@ Dijkstra's algorithm finds the minimum-cost route between a source node $s$ and 
 
 ---
 
-## 3. Yen's K-Shortest Loopless Paths Algorithm
-
-In telecommunications and traffic engineering, relying on a single shortest route introduces a single point of failure. Yen's algorithm computes up to $K$ distinct loopless paths ordered by ascending cost.
-
-### Algorithmic Procedure
-- Let $A$ be a list of accepted shortest paths ($A[0]$ is the optimal Dijkstra path).
-- Let $B$ be a min-priority queue of candidate paths ordered by total cost.
-- For each $k$ from $1$ to $K - 1$:
-  - Consider the previous path $A[k - 1]$.
-  - For each router $i$ from index $0$ to $|A[k - 1]| - 2$:
-    - **Spur Node:** $spur \leftarrow A[k - 1][i]$.
-    - **Root Path:** Path prefix from source to $spur$.
-    - **Edge Banning:** Ban any link $(spur, next)$ that appears in any previously accepted path in $A$ sharing the identical root path.
-    - **Node Banning:** Ban all nodes in the root path prior to $spur$ to prevent loops and cycles.
-    - **Spur Path Search:** Run Dijkstra on the temporary subgraph from $spur$ to destination.
-    - If a spur path is found:
-      - Total Candidate Path = Root Path + Spur Path.
-      - If candidate path has not been seen before, insert into candidate heap $B$.
-  - If $B$ is empty, break (no further loopless paths exist).
-  - Extract the lowest-cost path from $B$ and append to $A$.
-
-### Complexity Analysis
-- For each of the $K$ paths, up to $V$ spur nodes are evaluated, each executing Dijkstra on a subgraph.
-- **Total Time Complexity:** $\mathbf{O(K \cdot V \cdot (V + E) \log V)}$
-- **Total Space Complexity:** $\mathbf{O(K \cdot V)}$
-
----
-
-## 4. Graph Traversals: BFS and DFS (Connectivity Exploration)
+## 3. Graph Traversals: BFS and DFS (Connectivity Exploration)
 
 Implemented in `com.cnro.algorithms.GraphTraversal`. Both traversals explore the **unweighted** connectivity structure of the graph — edge weights are deliberately ignored, because the question they answer is *"what is reachable from here, and in what order?"*, not *"what is cheapest?"*. Neighbours are explored in adjacency-list insertion order, so the visit order is deterministic for a given graph.
 
-### 4.1 Breadth-First Search (BFS)
+### 3.1 Breadth-First Search (BFS)
 - **Procedure:** A FIFO queue (`ArrayDeque`) holds discovered routers. The source is marked visited and enqueued; repeatedly, the front router is dequeued, recorded in the visit order, and each of its not-yet-visited neighbours is marked, given the current router as its **parent**, and enqueued.
 - **Property:** Routers are visited in non-decreasing **hop distance** from the source (level by level), and the parent map forms a BFS tree whose edges are all real graph connections.
 - **Time Complexity:** $\mathbf{O(V + E)}$ — every vertex is enqueued once and every adjacency entry is scanned once.
 - **Space Complexity:** $\mathbf{O(V)}$ — visited set, parent map, and queue.
 
-### 4.2 Depth-First Search (DFS)
+### 3.2 Depth-First Search (DFS)
 - **Procedure:** Recursive descent: visiting a router records it, then recurses into each unvisited neighbour in adjacency order, so one branch is followed to its end before backtracking. The discovering router is recorded as each node's parent, forming a DFS tree.
 - **Property:** Produces the textbook preorder visit sequence; on a linear chain it returns the chain in order.
 - **Time Complexity:** $\mathbf{O(V + E)}$.
 - **Space Complexity:** $\mathbf{O(V)}$ — visited set, parent map, and the recursion stack (worst case $O(V)$ deep on a chain).
 
-### 4.3 Disconnected Graphs
+### 3.3 Disconnected Graphs
 A traversal only reaches the source's connected component. `TraversalResult` therefore also reports the **unreached** routers (in graph order) and `isGraphConnected()`, which the Simulator displays explicitly — a disconnected network is demonstrated, not hidden. Both traversals are covered by `GraphTraversalTest` (11 tests), including exact visit orders on the sample network, the BFS level property, tree-edge validity, and disconnected-graph reporting.
 
 ---
 
-## 5. Dynamic Graph Generation from Traceroute RTT
+## 4. Dynamic Graph Generation from Traceroute RTT
 
 ### The Scientific Distinction: RTT vs Link Latency
 Traceroute measures Round-Trip Time (RTT) from the probe client to each hop $H_i$:

@@ -2,7 +2,7 @@
 
 ## 1. System Overview
 
-**Computer Network Route Optimizer (CNRO)** is an enterprise Network Operations Center (NOC) desktop application built with Java 21 LTS and JavaFX 21. It models physical and logical computer networks as weighted undirected graphs, discovers live Internet path topologies using real-time traceroute probes, and computes optimal and alternative fallback paths using fundamental Data Structures and Algorithms (DSA).
+**Computer Network Route Optimizer (CNRO)** is an enterprise Network Operations Center (NOC) desktop application built with Java 21 LTS and JavaFX 21. It models physical and logical computer networks as weighted undirected graphs, discovers live Internet path topologies using real-time traceroute probes, and computes optimal paths using fundamental Data Structures and Algorithms (DSA).
 
 ---
 
@@ -17,7 +17,6 @@ flowchart TD
         P_OVERVIEW["OverviewPage"]
         P_TOPO["TopologyPage"]
         P_PLANNER["RoutePlannerPage"]
-        P_ALT["AlternativeRoutesPage"]
         P_LIVE["LiveNetworkPage"]
         P_HIST["RouteHistoryPage"]
         P_ANALYTICS["NetworkAnalyticsPage"]
@@ -33,7 +32,6 @@ flowchart TD
 
     subgraph ALGORITHMS ["Algorithm & Data Structure Engine"]
         DIJKSTRA["Dijkstra (Min-PriorityQueue SSSP)"]
-        YEN["AlternativeRoutes (Yen's K-Shortest Loopless)"]
         RR["RouteResult"]
     end
 
@@ -58,11 +56,11 @@ flowchart TD
         RR_REC["RouteRecord"]
     end
 
-    APP --> P_OVERVIEW & P_TOPO & P_PLANNER & P_ALT & P_LIVE & P_HIST & P_ANALYTICS & P_CONFIG & P_ABOUT
-    P_OVERVIEW & P_TOPO & P_PLANNER & P_ALT --> CANVAS
-    P_OVERVIEW & P_TOPO & P_PLANNER & P_ALT & P_LIVE & P_HIST & P_ANALYTICS & P_CONFIG --> RS
-    RS --> DIJKSTRA & YEN & NG & LS
-    DIJKSTRA & YEN --> RR
+    APP --> P_OVERVIEW & P_TOPO & P_PLANNER & P_LIVE & P_HIST & P_ANALYTICS & P_CONFIG & P_ABOUT
+    P_OVERVIEW & P_TOPO & P_PLANNER --> CANVAS
+    P_OVERVIEW & P_TOPO & P_PLANNER & P_LIVE & P_HIST & P_ANALYTICS & P_CONFIG --> RS
+    RS --> DIJKSTRA & NG & LS
+    DIJKSTRA --> RR
     P_LIVE --> TM & DGB & ES
     DGB --> NG
     P_HIST & P_ANALYTICS --> ES
@@ -79,7 +77,6 @@ flowchart TD
 - **`OverviewPage`**: Executive dashboard with high-level network health metrics, topology preview, and instant route calculation widget.
 - **`TopologyPage`**: Dedicated interactive graph explorer with router node searching and an inspector side panel.
 - **`RoutePlannerPage`**: Dijkstra-focused pathfinder showing step-by-step link traversals and cost breakdowns.
-- **`AlternativeRoutesPage`**: Side-by-side comparative cards for Yen's K-Shortest loopless alternative routes with relative cost delta percentages.
 - **`LiveNetworkPage`**: Real-time traceroute probe with live hop streaming into a TableView, background thread execution via JavaFX `Task`, cancellation support, and dynamic graph adoption.
 - **`RouteHistoryPage`**: Searchable and filterable history table reading from local persistent storage with CSV export.
 - **`NetworkAnalyticsPage`**: Graph theoretical metrics (density, average degree) and automated link bottleneck detector.
@@ -97,8 +94,7 @@ flowchart TD
 
 ### 3.4 Algorithm Layer (`com.cnro.algorithms`)
 - **`Dijkstra`**: Single-source shortest path algorithm utilizing Java's `PriorityQueue` (binary min-heap) to achieve $O((V + E) \log V)$ time complexity.
-- **`AlternativeRoutes`**: Yen's K-shortest loopless paths algorithm. Employs spur nodes, root path prefixing, and edge/node banning on temporary subgraphs.
-- **`RouteResult`**: Immutable container holding the path sequence, total cost, hop count, algorithm name, rank, and cost delta.
+- **`RouteResult`**: Immutable container holding the path sequence, total cost, hop count, and algorithm name.
 
 ### 3.5 Networking Layer (`com.cnro.network`)
 - **`TracerouteMonitor`**: Background process orchestrator invoking OS-native binaries (`tracert` on Windows, `traceroute` on Unix) using `ProcessBuilder`. Validates target inputs against RFC standards, supports thread cancellation, and streams hops asynchronously via `HopListener`.

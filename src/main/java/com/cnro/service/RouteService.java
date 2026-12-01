@@ -1,6 +1,5 @@
 package com.cnro.service;
 
-import com.cnro.algorithms.AlternativeRoutes;
 import com.cnro.algorithms.Dijkstra;
 import com.cnro.algorithms.RouteResult;
 import com.cnro.data.SampleNetwork;
@@ -11,13 +10,12 @@ import com.cnro.model.Router;
 import com.cnro.storage.LocalStorage;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
 /**
  * Core routing domain service managing graph models, shortest-path calculation,
- * alternative route discovery, and history synchronization.
+ * and history synchronization.
  */
 public class RouteService {
 
@@ -49,7 +47,6 @@ public class RouteService {
     }
 
     private final Dijkstra dijkstra = new Dijkstra();
-    private final AlternativeRoutes alternativeRoutes = new AlternativeRoutes();
     private final LocalStorage localStorage;
 
     private NetworkGraph activeGraph;
@@ -57,14 +54,7 @@ public class RouteService {
     private NetworkMode mode;
 
     private RouteResult currentRoute;
-    private List<RouteResult> currentAlternatives = Collections.emptyList();
     private int sessionCalculationCount = 0;
-
-    /** Default number of alternative routes computed alongside a route. */
-    public static final int DEFAULT_ALTERNATIVES_K = 3;
-
-    /** Upper bound for user-requested alternative route counts. */
-    public static final int MAX_ALTERNATIVES_K = 10;
 
     private final List<Runnable> graphChangeListeners = new ArrayList<>();
     private final List<Runnable> routeChangeListeners = new ArrayList<>();
@@ -123,7 +113,6 @@ public class RouteService {
         this.networkContextName = contextName != null ? contextName : "Custom Topology";
         this.mode = mode != null ? mode : NetworkMode.SIMULATION;
         this.currentRoute = null;
-        this.currentAlternatives = Collections.emptyList();
         notifyGraphChanged();
         if (this.mode != previousMode) {
             notifyModeChanged();
@@ -135,31 +124,17 @@ public class RouteService {
     }
 
     /**
-     * Calculates the optimal shortest path and up to
-     * {@link #DEFAULT_ALTERNATIVES_K} alternative paths.
+     * Calculates the optimal shortest path using Dijkstra's algorithm.
      */
     public RouteResult calculateRoute(String sourceId, String destinationId) {
-        return calculateRoute(sourceId, destinationId, DEFAULT_ALTERNATIVES_K);
-    }
-
-    /**
-     * Calculates the optimal shortest path and up to {@code k} alternative
-     * (loopless) paths via Yen's algorithm. {@code k} is clamped to
-     * [1, {@link #MAX_ALTERNATIVES_K}]. On a linear (single-path) topology
-     * only one route exists and only one is returned — alternatives are
-     * never invented.
-     */
-    public RouteResult calculateRoute(String sourceId, String destinationId, int k) {
         if (activeGraph == null) {
             throw new IllegalStateException("No active network graph configured.");
         }
-        int clampedK = Math.max(1, Math.min(k, MAX_ALTERNATIVES_K));
 
         RouteResult result = dijkstra.findShortestPath(activeGraph, sourceId, destinationId);
         this.currentRoute = result;
 
         if (result.isRouteFound()) {
-            this.currentAlternatives = alternativeRoutes.findKShortestPaths(activeGraph, sourceId, destinationId, clampedK);
             this.sessionCalculationCount++;
 
             // Record to persistent storage
@@ -175,8 +150,6 @@ public class RouteService {
                 );
                 localStorage.appendRoute(record);
             }
-        } else {
-            this.currentAlternatives = Collections.emptyList();
         }
 
         notifyRouteChanged();
@@ -260,10 +233,6 @@ public class RouteService {
     public void setCurrentRoute(RouteResult route) {
         this.currentRoute = route;
         notifyRouteChanged();
-    }
-
-    public List<RouteResult> getCurrentAlternatives() {
-        return currentAlternatives;
     }
 
     public int getSessionCalculationCount() {
